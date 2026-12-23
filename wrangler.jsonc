@@ -1,0 +1,10 @@
+{
+  // Cấu hình deploy lên Cloudflare Workers.
+  // Web là web tĩnh nên chỉ cần đưa thư mục dist lên, không cần adapter.
+  // ĐỪNG XÓA file này: thiếu nó, Cloudflare tự cài @astrojs/cloudflare và deploy lỗi.
+  "name": "mirra-web", // phải trùng tên project trên Cloudflare
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist"
+  }
+}
