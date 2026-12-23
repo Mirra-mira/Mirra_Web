@@ -27,7 +27,7 @@ const navItems = [
   <WeatherFX />
   <div class="header-inner">
     <a class="brand" href={`/${locale}/`}>
-      <span class="brand-dot"></span>
+      <img class="brand-eyes" src="/mirra-eyes.webp" alt="" width="56" height="18" />
       <span class="brand-name">Mirra</span>
     </a>
 
@@ -106,7 +106,6 @@ const navItems = [
     background: color-mix(in oklab, var(--color-bg) 85%, transparent);
     backdrop-filter: saturate(140%) blur(10px);
     -webkit-backdrop-filter: saturate(140%) blur(10px);
-    border-bottom: 1px solid var(--color-border);
   }
 
   .header-inner {
@@ -125,18 +124,17 @@ const navItems = [
     gap: 8px;
     text-decoration: none;
     color: var(--color-text);
-    font-weight: 700;
-    letter-spacing: -0.01em;
   }
-  .brand-dot {
-    width: 10px;
-    height: 10px;
-    border-radius: 50%;
-    background: var(--color-accent);
-    box-shadow: 0 0 0 3px color-mix(in oklab, var(--color-accent) 20%, transparent);
+  /* Logo: dải mắt cắt từ avatar Mirra */
+  .brand-eyes {
+    width: 58px;
+    height: 24px;
+    object-fit: cover;
+    border-radius: 999px;
   }
   .brand-name {
-    font-size: 16px;
+    font-family: var(--font-display);
+    font-size: 18px;
   }
 
   .nav-desktop {
@@ -159,7 +157,7 @@ const navItems = [
     background: var(--color-surface-2);
   }
   .nav-link.active {
-    color: var(--color-text);
+    color: var(--color-accent);
     background: var(--color-surface-2);
   }
 

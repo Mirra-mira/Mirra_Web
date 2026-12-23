@@ -9,12 +9,6 @@
     "book": "Đặt commission"
   },
 
-  "bookForms": {
-    "vtuber": "VTuber & VRChat Form",
-    "game": "Game Model Form",
-    "comingSoon": "Sắp mở"
-  },
-
   "theme": {
     "toggleLight": "Chuyển sang theme sáng",
     "toggleDark": "Chuyển sang theme tối"
@@ -40,22 +34,23 @@
     "heroTag": "3D VTuber · VRChat Commission",
     "heroTitle": "Convert artwork 2D của bạn thành model 3D hoạt động trong VRChat và app livestream.",
     "heroSubtitle": "Mirra nhận commission 3D avatar từ ref 2D có sẵn. 3 gói cho các nhu cầu khác nhau: chỉ livestream, chỉ VRChat, hoặc cả hai.",
-    "heroCtaPrimary": "Đặt commission",
-    "heroCtaSecondary": "Đọc điều khoản",
+    "heroCtaPrices": "Xem gói và giá",
+    "showcaseAlt": "Model 3D nhân vật",
+    "showcasePick": "Chọn nhân vật để xem",
+    "showcaseOpen": "Xoay model 3D",
+    "showcaseClose": "Đóng chế độ 3D",
+    "showcaseHint": "Kéo để xoay, cuộn để phóng to",
 
     "sectionPackagesTitle": "Các gói dịch vụ",
     "sectionPackagesIntro": "Chọn gói theo app bạn muốn dùng để livestream/hiển thị model. Không chắc chọn gói nào? Nhắn Facebook mình để tư vấn trước khi đặt.",
 
     "packageCardBasic": "Cơ bản",
     "packageCardDetail": "Chi tiết",
-    "packageCardIncludes": "Bao gồm",
     "packageCardSeeExample": "Xem ví dụ",
 
     "sectionWhyTitle": "Tại sao phân chia theo app?",
     "sectionWhyBody": "Mỗi app có setup kỹ thuật khác nhau — VRChat dùng VRC PhysBone + Expression Menu riêng của SDK; các app livestream khác dùng chuẩn VRM. Vì mục đích khác nhau nên chi phí cũng khác nhau.",
 
-    "sectionSurchargesTitle": "Phụ phí",
-    "sectionSurchargesPercentOf": "giá gói",
 
     "sectionOutfitsTitle": "Trang phục thêm",
     "sectionOutfitsBasicCol": "Cơ bản",
@@ -79,12 +74,74 @@
     "sectionGameQuestionsIntro": "Chuẩn bị trước các thông tin này để quá trình báo giá nhanh hơn:",
 
     "ctaBookTitle": "Sẵn sàng đặt commission?",
-    "ctaBookBody": "Form Google chi tiết các bước: chọn gói, mô tả yêu cầu, upload ref. Mình phản hồi trong vòng 1–2 ngày.",
-    "ctaReadTos": "Đọc điều khoản dịch vụ trước khi đặt →",
+    "ctaBookBody": "Chọn gói, tải ảnh ref và gửi đơn ngay trên web. Mình phản hồi trong vòng 1–2 ngày.",
+    "ctaReadTos": "Đọc điều khoản dịch vụ trước khi đặt",
 
     "tabVtuber": "Model VTuber",
     "tabGame": "Model Game",
-    "readTosOfTab": "Đọc điều khoản dịch vụ của gói này →"
+    "readTosOfTab": "Đọc điều khoản dịch vụ của gói này"
+  },
+
+  "planner": {
+    "levelQuestion": "Thiết kế của bạn chi tiết đến đâu?",
+    "appQuestion": "Bạn dùng model ở đâu?",
+    "extrasQuestion": "Bạn cần thêm gì không?",
+    "receiptTitle": "Tạm tính của bạn",
+    "total": "Tổng cộng",
+    "note": "Chưa gồm trang phục thêm. Giá cuối được chốt khi mình xem ref của bạn.",
+    "openForm": "Đặt với lựa chọn này",
+    "less": "Bớt 1",
+    "more": "Thêm 1"
+  },
+
+  "book": {
+    "title": "Đặt commission",
+    "serviceLabel": "Chọn dịch vụ",
+    "optional": "(không bắt buộc)",
+    "otherPlaceholder": "Ghi rõ giúp mình",
+    "next": "Tiếp tục",
+    "back": "Quay lại",
+    "send": "Gửi đơn",
+    "sending": "Đang gửi...",
+    "saved": "Bài điền dở được lưu trên máy bạn, trừ ảnh.",
+    "reviewTitle": "Xem lại",
+    "edit": "Sửa",
+    "agree": "Mình đã đọc và đồng ý với điều khoản dịch vụ",
+    "readTos": "Đọc điều khoản",
+    "slotFront": "Góc trước",
+    "slotSide": "Góc ngang",
+    "slotBack": "Góc sau",
+    "slotDetail": "Chi tiết, biểu cảm",
+    "images": "ảnh",
+    "remove": "Xóa",
+    "pickPackage": "Chọn gói để xem giá",
+    "pickClient": "Chọn loại khách để xem khoảng giá",
+    "vtuberNote": "Chưa gồm trang phục thêm. Mình chốt giá sau khi xem ref của bạn.",
+    "gameNote": "Chưa gồm vẽ texture. Mình chốt giá sau khi xem thiết kế của bạn.",
+    "estimate": "Tạm tính",
+    "blocked": "Với lựa chọn này mình chưa thể nhận đơn. Nếu chọn nhầm thì bạn đổi lại nhé. Nếu không, bạn quay lại khi đã có đủ ref hoặc được artist gốc cho phép.",
+    "errPick": "Chọn một đáp án để tiếp tục.",
+    "errFill": "Bạn điền giúp mình ô này.",
+    "errOther": "Ghi rõ mục Khác giúp mình.",
+    "errEmail": "Email chưa đúng, ví dụ: ten@gmail.com.",
+    "errUrl": "Link cần bắt đầu bằng https://",
+    "errDate": "Chọn một ngày từ hôm nay trở đi.",
+    "errNumber": "Nhập số từ 0 đến 99.",
+    "errRefs": "Tải lên góc trước và góc ngang, hoặc dán link folder bên dưới.",
+    "errType": "Chỉ nhận ảnh PNG, JPG hoặc WebP. File khác thì dán link folder nhé.",
+    "errSize": "Mỗi ảnh tối đa 10 MB. Ảnh nặng hơn thì dán link folder nhé.",
+    "errTotal": "Tối đa 10 ảnh, tổng 25 MB. Phần còn lại bạn dán link folder nhé.",
+    "errAgree": "Bạn cần đồng ý với điều khoản để gửi đơn.",
+    "failTitle": "Đơn chưa gửi được.",
+    "failSetup": "Trang chưa mở nhận đơn tự động.",
+    "failBody": "Những gì bạn điền vẫn còn đây. Bạn thử gửi lại, hoặc copy đơn rồi nhắn cho mình.",
+    "copy": "Copy đơn",
+    "copied": "Đã copy",
+    "copyFailed": "Không copy được",
+    "doneTitle": "Mình đã nhận đơn!",
+    "doneId": "Mã đơn của bạn:",
+    "doneBody": "Mình xem thiết kế rồi nhắn báo giá cho bạn trong 1–2 ngày. Bạn cọc 50% thì mình bắt đầu làm.",
+    "doneHome": "Về trang chủ"
   },
 
   "tos": {

@@ -1,0 +1,44 @@
+{
+  "models": [
+    {
+      "id": "miho",
+      "name": "Miho",
+      "sketchfabUid": "15b253fb7cd54b3eac36d4eb603057f0",
+      "stage": "#f8bfae",
+      "width": 280,
+      "height": 940
+    },
+    {
+      "id": "furuko",
+      "name": "Furuko",
+      "sketchfabUid": "cfc5d97065974322ab8e0f68ac2b3007",
+      "stage": "#a5d1c3",
+      "width": 305,
+      "height": 723
+    },
+    {
+      "id": "grass",
+      "name": "Grass",
+      "sketchfabUid": "237a3ce06ca84a8dbbe753d0fb0e4345",
+      "stage": "#f4d98a",
+      "width": 658,
+      "height": 760
+    },
+    {
+      "id": "nun",
+      "name": "Nun",
+      "sketchfabUid": "f3b03f4554ab4dc9aaee3a54502604d7",
+      "stage": "#cfb8ea",
+      "width": 682,
+      "height": 778
+    },
+    {
+      "id": "npc",
+      "name": "NPC",
+      "sketchfabUid": "6867b44d470343119f151e958d052bd6",
+      "stage": "#a9c1ea",
+      "width": 261,
+      "height": 761
+    }
+  ]
+}

@@ -9,12 +9,6 @@
     "book": "Book commission"
   },
 
-  "bookForms": {
-    "vtuber": "VTuber & VRChat Form",
-    "game": "Game Model Form",
-    "comingSoon": "Coming soon"
-  },
-
   "theme": {
     "toggleLight": "Switch to light theme",
     "toggleDark": "Switch to dark theme"
@@ -40,22 +34,23 @@
     "heroTag": "3D VTuber · VRChat Commission",
     "heroTitle": "Turn your 2D artwork into a 3D model ready for VRChat and streaming apps.",
     "heroSubtitle": "Mirra takes 3D avatar commissions from your existing 2D reference. Three packages: streaming only, VRChat only, or both.",
-    "heroCtaPrimary": "Book commission",
-    "heroCtaSecondary": "Read terms",
+    "heroCtaPrices": "See packages and prices",
+    "showcaseAlt": "3D character model of",
+    "showcasePick": "Pick a character to view",
+    "showcaseOpen": "Spin the 3D model",
+    "showcaseClose": "Close 3D view",
+    "showcaseHint": "Drag to rotate, scroll to zoom",
 
     "sectionPackagesTitle": "Service packages",
     "sectionPackagesIntro": "Pick a package based on the app you plan to stream in. Not sure which one? Message me on Facebook before booking.",
 
     "packageCardBasic": "Basic",
     "packageCardDetail": "Detail",
-    "packageCardIncludes": "Includes",
     "packageCardSeeExample": "See example",
 
     "sectionWhyTitle": "Why split by app?",
     "sectionWhyBody": "Each app has different technical requirements — VRChat uses VRC PhysBone + its own Expression Menu; other streaming apps use the VRM standard. Different scope, different pricing.",
 
-    "sectionSurchargesTitle": "Surcharges",
-    "sectionSurchargesPercentOf": "of package price",
 
     "sectionOutfitsTitle": "Extra outfits",
     "sectionOutfitsBasicCol": "Basic",
@@ -79,12 +74,74 @@
     "sectionGameQuestionsIntro": "Prepare the following details to speed up the quote:",
 
     "ctaBookTitle": "Ready to book?",
-    "ctaBookBody": "The Google Form walks through package selection, requirements, and reference upload. I reply within 1–2 days.",
-    "ctaReadTos": "Read the terms of service first →",
+    "ctaBookBody": "Pick a package, upload your references and send the order right here. I reply within 1–2 days.",
+    "ctaReadTos": "Read the terms of service first",
 
     "tabVtuber": "VTuber Model",
     "tabGame": "Game Model",
-    "readTosOfTab": "Read the terms of service for this service →"
+    "readTosOfTab": "Read the terms of service for this service"
+  },
+
+  "planner": {
+    "levelQuestion": "How detailed is your design?",
+    "appQuestion": "Where will you use the model?",
+    "extrasQuestion": "Need anything extra?",
+    "receiptTitle": "Your estimate",
+    "total": "Total",
+    "note": "Extra outfits not included. The final price is confirmed once I see your reference.",
+    "openForm": "Book with these choices",
+    "less": "Remove one",
+    "more": "Add one"
+  },
+
+  "book": {
+    "title": "Book a commission",
+    "serviceLabel": "Choose a service",
+    "optional": "(optional)",
+    "otherPlaceholder": "Please specify",
+    "next": "Continue",
+    "back": "Back",
+    "send": "Send order",
+    "sending": "Sending...",
+    "saved": "Your progress is saved on this device, except images.",
+    "reviewTitle": "Review",
+    "edit": "Edit",
+    "agree": "I have read and agree to the terms of service",
+    "readTos": "Read the terms",
+    "slotFront": "Front view",
+    "slotSide": "Side view",
+    "slotBack": "Back view",
+    "slotDetail": "Details, expressions",
+    "images": "image(s)",
+    "remove": "Remove",
+    "pickPackage": "Pick a package to see the price",
+    "pickClient": "Pick a client type to see the price range",
+    "vtuberNote": "Extra outfits not included. I confirm the price after seeing your references.",
+    "gameNote": "Texture painting not included. I confirm the price after seeing your design.",
+    "estimate": "Estimate",
+    "blocked": "I can't take the commission with this answer. If you picked it by mistake, just change it. Otherwise, come back once you have full references or the original artist's permission.",
+    "errPick": "Pick an answer to continue.",
+    "errFill": "Please fill this in.",
+    "errOther": "Please specify the Other option.",
+    "errEmail": "That email doesn't look right. Example: name@gmail.com.",
+    "errUrl": "The link should start with https://",
+    "errDate": "Pick a date from today onwards.",
+    "errNumber": "Enter a number from 0 to 99.",
+    "errRefs": "Upload the front and side views, or paste a folder link below.",
+    "errType": "Only PNG, JPG or WebP images. For other files, paste a folder link.",
+    "errSize": "Each image can be up to 10 MB. For larger ones, paste a folder link.",
+    "errTotal": "Up to 10 images, 25 MB in total. Paste a folder link for the rest.",
+    "errAgree": "You need to agree to the terms to send the order.",
+    "failTitle": "Your order wasn't sent.",
+    "failSetup": "Automatic orders aren't open yet.",
+    "failBody": "Everything you entered is still here. Try again, or copy the order and message it to me.",
+    "copy": "Copy order",
+    "copied": "Copied",
+    "copyFailed": "Couldn't copy",
+    "doneTitle": "Order received!",
+    "doneId": "Your order number:",
+    "doneBody": "I'll look at your design and message you a quote within 1–2 days. Work starts once the 50% deposit is paid.",
+    "doneHome": "Back to home"
   },
 
   "tos": {

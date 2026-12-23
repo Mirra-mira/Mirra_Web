@@ -17,7 +17,7 @@ const t = getUI(lang);
     <div class="about-inner">
       <div class="about-head">
         <div class="avatar">
-          <img src="/mirra-avatar.png" alt="Mirra" width="112" height="112" />
+          <img src="/mirra-avatar.png" alt="Mirra" width="600" height="337" />
         </div>
 
         <h1 class="greeting">{config.about.greeting[lang]}</h1>
@@ -34,60 +34,52 @@ const t = getUI(lang);
 
 <style>
   .about-section {
-    padding: 60px 20px;
+    padding: 40px 20px;
   }
   .about-inner {
-    max-width: 640px;
+    max-width: 1100px;
     margin: 0 auto;
-    display: flex;
-    flex-direction: column;
-    gap: 48px;
+    display: grid;
+    gap: 40px 56px;
   }
-  .about-head {
-    text-align: center;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 16px;
-  }
+  /* Ảnh giữ nguyên khung ngang để thấy trọn đôi mắt (khung tròn cũ cắt mất) */
   .avatar {
-    width: 112px;
-    height: 112px;
-    border-radius: 50%;
     overflow: hidden;
-    background: var(--color-surface-2);
-    box-shadow:
-      0 0 0 4px var(--color-bg),
-      0 0 0 5px var(--color-border);
-    margin-bottom: 8px;
+    border-radius: var(--radius-xl);
+    margin-bottom: 28px;
   }
   .avatar img {
     width: 100%;
-    height: 100%;
-    object-fit: cover;
+    height: auto;
     display: block;
   }
   .greeting {
-    margin: 0;
-    font-size: clamp(24px, 4vw, 30px);
-    font-weight: 700;
-    letter-spacing: -0.025em;
+    margin: 0 0 12px;
+    font-size: clamp(30px, 4.4vw, 48px);
     color: var(--color-text);
   }
   .roles {
     margin: 0;
-    font-size: 14px;
+    font-size: 17px;
     color: var(--color-text-muted);
-    font-family: var(--font-mono);
     max-width: 42ch;
-    line-height: 1.6;
+    line-height: 1.65;
   }
   .connect-title {
-    margin: 0 0 16px 0;
-    font-size: 13px;
-    font-weight: 600;
-    color: var(--color-text-subtle);
-    text-transform: uppercase;
-    letter-spacing: 0.1em;
+    margin: 0 0 20px 0;
+    font-size: 26px;
+    color: var(--color-text);
+  }
+  @media (min-width: 900px) {
+    .about-section {
+      padding: 64px 20px;
+    }
+    .about-inner {
+      grid-template-columns: 1.15fr 1fr;
+    }
+    /* Danh sách liên kết 1 cột cho vừa nửa trang */
+    .connect :global(.socials) {
+      grid-template-columns: 1fr;
+    }
   }
 </style>

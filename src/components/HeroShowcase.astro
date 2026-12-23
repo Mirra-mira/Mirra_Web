@@ -1,0 +1,446 @@
+---
+// Hero trang chủ, kiểu "màn hình chọn nhân vật".
+//   • Mỗi nhân vật có 2 ảnh cùng kích thước trong public/models:
+//       <id>-line.webp : nét phác 2D (dùng làm CSS mask để đổi màu theo theme)
+//       <id>.webp      : model đã lên màu, nền trong suốt
+//     Khi được chọn: nét phác vẽ ra trước, rồi màu phủ lên → kể đúng câu chuyện
+//     "2D thành 3D" của dịch vụ.
+//   • Nút "Xoay model 3D" mới tạo iframe Sketchfab. Không tải sẵn vì viewer nặng.
+//   • Thêm/bớt nhân vật: sửa content/showcase.json + bỏ ảnh vào public/models.
+import Icon from "./Icon.astro";
+import BookButton from "./BookButton.astro";
+import { getUI, type Locale } from "../i18n";
+import showcase from "../../content/showcase.json";
+
+export interface Props {
+  locale: Locale;
+}
+const { locale } = Astro.props;
+const t = getUI(locale);
+const models = showcase.models;
+const first = models[0];
+---
+
+<section class="hero" style={`--stage:${first.stage}`} data-hero>
+  <div class="hero-inner">
+    <div class="hero-copy">
+      <h1 class="hero-title">{t.home.heroTitle}</h1>
+      <p class="hero-subtitle">{t.home.heroSubtitle}</p>
+      <div class="hero-ctas">
+        <BookButton locale={locale} size="lg" variant="primary" />
+        <a class="hero-link" href="#services">{t.home.heroCtaPrices}</a>
+      </div>
+    </div>
+
+    <div class="stage">
+      {
+        models.map((m, i) => (
+          <div
+            class:list={["figure", { active: i === 0 }]}
+            data-figure={m.id}
+            style={`--ratio:${m.width}/${m.height};--len:${m.name.length}`}
+          >
+            <span class="figure-name" aria-hidden="true">{m.name}</span>
+            <div class="figure-body">
+              <span
+                class="figure-line"
+                style={`--line:url(/models/${m.id}-line.webp)`}
+              />
+              <img
+                class="figure-color"
+                src={`/models/${m.id}.webp`}
+                alt={`${t.home.showcaseAlt} ${m.name}`}
+                width={m.width}
+                height={m.height}
+                loading={i === 0 ? "eager" : "lazy"}
+              />
+            </div>
+          </div>
+        ))
+      }
+
+      {/* Viewer 3D: iframe được script chèn vào đây khi khách bấm nút */}
+      <div class="viewer" data-viewer hidden>
+        <p class="viewer-hint">{t.home.showcaseHint}</p>
+      </div>
+    </div>
+
+    <div class="picker">
+      <div class="roster" role="group" aria-label={t.home.showcasePick}>
+        {
+          models.map((m, i) => (
+            <button
+              type="button"
+              class="roster-btn"
+              aria-pressed={i === 0 ? "true" : "false"}
+              data-pick={m.id}
+              data-uid={m.sketchfabUid}
+              data-stage={m.stage}
+              data-name={m.name}
+              style={`--own:${m.stage}`}
+            >
+              <img src={`/models/${m.id}-head.webp`} alt="" width="64" height="64" />
+              <span>{m.name}</span>
+            </button>
+          ))
+        }
+      </div>
+      <button
+        type="button"
+        class="spin-btn"
+        data-spin
+        data-label-open={t.home.showcaseOpen}
+        data-label-close={t.home.showcaseClose}
+      >
+        <Icon name="cube" size={18} />
+        <span data-spin-label>{t.home.showcaseOpen}</span>
+      </button>
+    </div>
+  </div>
+</section>
+
+<script is:inline>
+  (function () {
+    const hero = document.querySelector("[data-hero]");
+    const figures = hero.querySelectorAll("[data-figure]");
+    const picks = hero.querySelectorAll("[data-pick]");
+    const viewer = hero.querySelector("[data-viewer]");
+    const spin = hero.querySelector("[data-spin]");
+    const spinLabel = hero.querySelector("[data-spin-label]");
+    let current = picks[0];
+
+    // Tạo iframe Sketchfab cho nhân vật đang chọn (thay iframe cũ nếu có)
+    function mountViewer() {
+      unmountViewer();
+      const frame = document.createElement("iframe");
+      frame.title = current.dataset.name + " 3D";
+      frame.allow = "autoplay; fullscreen; xr-spatial-tracking";
+      frame.allowFullscreen = true;
+      frame.src =
+        "https://sketchfab.com/models/" +
+        current.dataset.uid +
+        "/embed?autostart=1&autospin=0.3&transparent=1&ui_theme=dark&dnt=1";
+      viewer.prepend(frame);
+      viewer.hidden = false;
+      hero.classList.add("viewing");
+      spinLabel.textContent = spin.dataset.labelClose;
+    }
+    function unmountViewer() {
+      const frame = viewer.querySelector("iframe");
+      if (frame) frame.remove();
+      viewer.hidden = true;
+      hero.classList.remove("viewing");
+      spinLabel.textContent = spin.dataset.labelOpen;
+    }
+
+    picks.forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        if (btn === current) return;
+        const wasViewing = !viewer.hidden;
+        current = btn;
+        picks.forEach(function (b) {
+          b.setAttribute("aria-pressed", String(b === btn));
+        });
+        // Bật lại class "active" → animation nét phác + lên màu chạy lại từ đầu
+        figures.forEach(function (f) {
+          f.classList.toggle("active", f.dataset.figure === btn.dataset.pick);
+        });
+        hero.style.setProperty("--stage", btn.dataset.stage);
+        // Đang xem 3D thì đổi luôn model trong viewer
+        if (wasViewing) mountViewer();
+      });
+    });
+
+    spin.addEventListener("click", function () {
+      if (viewer.hidden) mountViewer();
+      else unmountViewer();
+    });
+
+    // Trang rảnh thì tải trước ảnh các nhân vật còn lại, để đổi không bị khựng
+    window.addEventListener("load", function () {
+      setTimeout(function () {
+        picks.forEach(function (b) {
+          new Image().src = "/models/" + b.dataset.pick + ".webp";
+          new Image().src = "/models/" + b.dataset.pick + "-line.webp";
+        });
+      }, 1200);
+    });
+  })();
+</script>
+
+<style>
+  /* Đăng ký --stage là <color> để transition được khi đổi nhân vật */
+  @property --stage {
+    syntax: "<color>";
+    inherits: true;
+    initial-value: #f8bfae;
+  }
+
+  .hero {
+    --stage-bg: var(--stage);
+    --stage-deep: color-mix(in oklab, var(--stage) 86%, #33121f);
+    background: var(--stage-bg);
+    transition: --stage 0.6s ease;
+    overflow: clip;
+  }
+  /* Dark: hạ sáng màu sân khấu để không chói, vẫn giữ sắc riêng */
+  :global([data-theme="dark"]) .hero {
+    --stage-bg: oklch(from var(--stage) 0.36 0.05 h);
+    --stage-deep: oklch(from var(--stage) 0.45 0.06 h);
+  }
+
+  .hero-inner {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 0 20px;
+    display: grid;
+    grid-template-columns: 1fr;
+    grid-template-areas: "copy" "stage" "picker";
+  }
+
+  /* ===== CHỮ ===== */
+  .hero-copy {
+    grid-area: copy;
+    position: relative;
+    z-index: 2; /* dropdown đặt lịch phải nằm trên nhân vật */
+    padding: 36px 0 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 18px;
+  }
+  .hero-title {
+    margin: 0;
+    font-size: clamp(26px, 3.5vw, 44px);
+    color: var(--color-text);
+  }
+  .hero-subtitle {
+    margin: 0;
+    max-width: 52ch;
+    font-size: 17px;
+    line-height: 1.65;
+    color: var(--color-text);
+  }
+  .hero-ctas {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 22px;
+  }
+  .hero-link {
+    padding: 10px 0;
+    font-weight: 600;
+    color: var(--color-text);
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 6px;
+  }
+  .hero-link:hover {
+    text-decoration-thickness: 4px;
+  }
+
+  /* ===== SÂN KHẤU ===== */
+  .stage {
+    grid-area: stage;
+    position: relative;
+    height: 400px;
+    container-type: inline-size; /* để cỡ tên tính theo bề rộng sân khấu (cqw) */
+  }
+  .figure {
+    position: absolute;
+    inset: 0;
+    display: none;
+    justify-content: center;
+    align-items: flex-end;
+  }
+  .figure.active {
+    display: flex;
+  }
+  /* Tên nhân vật cỡ lớn đứng sau lưng */
+  .figure-name {
+    position: absolute;
+    top: 14%;
+    left: 50%;
+    transform: translateX(-50%);
+    font-family: var(--font-display);
+    /* Tên càng dài chữ càng nhỏ → luôn nằm gọn trong sân khấu */
+    font-size: min(135cqw / var(--len), 200px);
+    line-height: 1;
+    white-space: nowrap;
+    color: var(--stage-deep);
+  }
+  .figure-body {
+    position: relative;
+    aspect-ratio: var(--ratio);
+    height: 96%;
+    max-width: 100%;
+  }
+  .figure-line,
+  .figure-color {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    object-position: bottom;
+  }
+  .figure-line {
+    background: var(--color-text);
+    -webkit-mask: var(--line) bottom / contain no-repeat;
+    mask: var(--line) bottom / contain no-repeat;
+  }
+  /* 1) vẽ nét từ trên xuống  2) màu dâng từ chân lên, nét phác mờ đi */
+  .figure.active .figure-line {
+    animation:
+      draw-line 0.8s ease-out both,
+      fade-line 0.3s linear 1.7s both;
+  }
+  .figure.active .figure-color {
+    animation: fill-color 0.95s cubic-bezier(0.6, 0, 0.2, 1) 0.75s both;
+  }
+  @keyframes draw-line {
+    from {
+      clip-path: inset(0 0 100% 0);
+    }
+    to {
+      clip-path: inset(0);
+    }
+  }
+  @keyframes fill-color {
+    from {
+      clip-path: inset(100% 0 0 0);
+    }
+    to {
+      clip-path: inset(0);
+    }
+  }
+  @keyframes fade-line {
+    to {
+      opacity: 0;
+    }
+  }
+
+  /* ===== VIEWER 3D ===== */
+  .viewer {
+    position: absolute;
+    inset: 16px 0 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .viewer[hidden] {
+    display: none;
+  }
+  .viewer :global(iframe) {
+    flex: 1;
+    width: 100%;
+    border: 0;
+    /* Khác color-scheme với trang con thì trình duyệt lót nền trắng cho iframe */
+    color-scheme: light;
+    border-radius: var(--radius-lg);
+    background: var(--stage-deep);
+  }
+  .viewer-hint {
+    margin: 0;
+    text-align: center;
+    font-size: 14px;
+    color: var(--color-text);
+  }
+  .hero.viewing .figure {
+    display: none;
+  }
+
+  /* ===== HÀNG CHỌN NHÂN VẬT ===== */
+  .picker {
+    grid-area: picker;
+    position: relative;
+    z-index: 1;
+    padding: 16px 0 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .roster {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 8px;
+    max-width: 440px;
+  }
+  .roster-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--color-text);
+    cursor: pointer;
+  }
+  .roster-btn img {
+    width: 100%;
+    max-width: 76px;
+    height: auto;
+    border-radius: var(--radius-md);
+    background: color-mix(in oklab, var(--own) 70%, #fff);
+    border: 3px solid transparent;
+    transition:
+      border-color 0.2s ease,
+      transform 0.2s ease;
+  }
+  .roster-btn:hover img {
+    transform: translateY(-4px);
+  }
+  .roster-btn[aria-pressed="true"] img {
+    border-color: var(--color-text);
+  }
+
+  .spin-btn {
+    align-self: flex-start;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 11px 18px;
+    border: 2px solid var(--color-text);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--color-text);
+    font: inherit;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    transition:
+      background-color 0.15s ease,
+      color 0.15s ease;
+  }
+  .spin-btn:hover {
+    background: var(--color-text);
+    color: var(--color-bg);
+  }
+
+  @media (min-width: 900px) {
+    .hero-inner {
+      grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+      grid-template-areas: "copy stage" "picker stage";
+      grid-template-rows: 1fr auto;
+      column-gap: 40px;
+      height: clamp(600px, calc(100dvh - 56px), 760px);
+    }
+    .hero-copy {
+      justify-content: center;
+      padding: 32px 0 12px;
+    }
+    .stage {
+      height: auto;
+    }
+    .figure-name {
+      top: 7%;
+    }
+    .picker {
+      padding-bottom: 32px;
+    }
+  }
+</style>

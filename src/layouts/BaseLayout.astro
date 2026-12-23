@@ -1,5 +1,6 @@
 ---
 import "../styles/global.css";
+import { Font } from "astro:assets";
 import Header from "../components/Header.astro";
 import Footer from "../components/Footer.astro";
 import WeatherFX from "../components/WeatherFX.astro";
@@ -29,6 +30,9 @@ const pageDesc = description ?? t.siteDescription;
     <meta name="description" content={pageDesc} />
     <title>{pageTitle}</title>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+
+    <Font cssVariable="--font-dela" preload />
+    <Font cssVariable="--font-bevn" />
 
     {/* Theme init — chạy inline sớm để tránh FOUC */}
     <script is:inline>

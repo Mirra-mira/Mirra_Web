@@ -1,0 +1,794 @@
+---
+// Khu chọn gói VTuber + bảng tạm tính.
+// Khách trả lời 3 câu (dùng ở đâu / mức chi tiết / thêm gì) và thấy tổng tiền
+// đổi ngay, thay cho việc tự cộng từ bảng giá + phụ phí.
+//   • Cách tính tiền nằm ở src/lib/estimate.ts, dùng chung với trang đặt.
+//   • Bấm đặt thì lựa chọn được mang sang trang /book.
+//   • Phụ phí thiếu ref tính trên GIÁ GỐC của gói (đúng như điều khoản).
+//   • Trang phục thêm không tính ở đây vì có bậc giảm giá riêng (xem #outfits).
+import Icon from "./Icon.astro";
+import { getUI, formatPrice, type Locale } from "../i18n";
+import packages from "../../content/packages.json";
+import { ARKIT_PACKAGES, ANIM_PACKAGES } from "../lib/estimate";
+
+export interface Props {
+  locale: Locale;
+}
+const { locale } = Astro.props;
+const t = getUI(locale);
+const p = t.planner;
+
+const surcharge = (id: string) => packages.surcharges.find((s) => s.id === id) as any;
+const blendshape = surcharge("extra_blendshape");
+const missingRef = surcharge("missing_reference");
+const arkit = surcharge("arkit");
+const animations = packages.animations.items;
+const examples = packages.modelComplexityExamples;
+const DEFAULT_PKG = "C";
+
+// "Gói A — Chỉ app livestream" → lấy phần sau dấu gạch, vì chữ A đã có ở huy hiệu
+const shortName = (name: string) => name.split(" — ")[1] ?? name;
+
+---
+
+<form class="planner" data-planner data-locale={locale} autocomplete="off">
+  <div class="planner-main">
+    {/* ===== 1. Mức độ chi tiết ===== */}
+    <fieldset class="group">
+      <legend>{p.levelQuestion}</legend>
+      <div class="level-row">
+        <div class="level-switch">
+          <label>
+            <input type="radio" name="level" value="basic" checked />
+            <span>{t.home.packageCardBasic}</span>
+          </label>
+          <label>
+            <input type="radio" name="level" value="detail" />
+            <span>{t.home.packageCardDetail}</span>
+          </label>
+        </div>
+        {/* Link ví dụ đổi theo mức đang chọn */}
+        <a
+          class="example-link"
+          href={examples.basic}
+          data-example-basic={examples.basic}
+          data-example-detail={examples.detail}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          {t.home.packageCardSeeExample}
+          <Icon name="arrow-up-right" size={14} />
+        </a>
+      </div>
+    </fieldset>
+
+    {/* ===== 2. Gói theo nơi sử dụng ===== */}
+    <fieldset class="group">
+      <legend>{p.appQuestion}</legend>
+      <div class="pkg-list">
+        {
+          packages.packages.map((pkg) => (
+            <label class="pkg">
+              <input
+                type="radio"
+                name="package"
+                value={pkg.id}
+                checked={pkg.id === DEFAULT_PKG}
+              />
+              <span class="pkg-badge">{pkg.id}</span>
+              <span class="pkg-text">
+                <span class="pkg-name">{shortName(pkg.name[locale])}</span>
+                <span class="pkg-tagline">{pkg.tagline[locale]}</span>
+              </span>
+              <span
+                class="pkg-price"
+                data-price-basic={formatPrice(pkg.basic, locale)}
+                data-price-detail={formatPrice(pkg.detail, locale)}
+              >
+                {formatPrice(pkg.basic, locale)}
+              </span>
+              {/* Mở ra bằng CSS khi gói được chọn */}
+              <span class="pkg-more">
+                <span class="pkg-more-inner">
+                  <span class="pkg-features" role="list">
+                    {pkg.features[locale].map((f) => (
+                      <span class="pkg-feature" role="listitem">
+                        <Icon name="check" size={16} class="check" />
+                        <span>{f}</span>
+                      </span>
+                    ))}
+                  </span>
+                </span>
+              </span>
+            </label>
+          ))
+        }
+      </div>
+    </fieldset>
+
+    {/* ===== 3. Tùy chọn thêm + phụ phí ===== */}
+    <fieldset class="group">
+      <legend>{p.extrasQuestion}</legend>
+      <div class="extras">
+        <label class="extra" data-only={ARKIT_PACKAGES.join(" ")}>
+          <input type="checkbox" name="arkit" />
+          <span class="extra-text">
+            <span class="extra-name">{arkit.label[locale]}</span>
+            <span class="extra-note">{arkit.note[locale]}</span>
+          </span>
+          <span
+            class="extra-price"
+            data-price-basic={formatPrice(arkit.price.basic, locale)}
+            data-price-detail={formatPrice(arkit.price.detail, locale)}
+          >
+            {formatPrice(arkit.price.basic, locale)}
+          </span>
+        </label>
+
+        <div class="extra extra-anims" data-only={ANIM_PACKAGES.join(" ")}>
+          <span class="extra-text">
+            <span class="extra-name">{t.home.sectionAnimationsTitle}</span>
+            <span class="extra-note">{packages.animations.conditions[locale][0]}</span>
+          </span>
+          <span class="chips">
+            {
+              animations.map((a) => (
+                <label class="chip">
+                  <input type="checkbox" name="anim" value={a.id} />
+                  <span>
+                    {a.label[locale]} <b>{formatPrice(a.price, locale)}</b>
+                  </span>
+                </label>
+              ))
+            }
+          </span>
+        </div>
+
+        <div class="extra">
+          <span class="extra-text">
+            <label class="extra-name" for="planner-shapes">{blendshape.label[locale]}</label>
+            <span class="extra-note">
+              {formatPrice(blendshape.price, locale)} {blendshape.unit[locale]}
+            </span>
+          </span>
+          <span class="stepper">
+            <button type="button" data-step="-1" aria-label={p.less}>−</button>
+            <input
+              id="planner-shapes"
+              name="shapes"
+              type="number"
+              inputmode="numeric"
+              min="0"
+              max="99"
+              value="0"
+            />
+            <button type="button" data-step="1" aria-label={p.more}>+</button>
+          </span>
+        </div>
+
+        <label class="extra">
+          <input type="checkbox" name="missingRef" />
+          <span class="extra-text">
+            <span class="extra-name">{missingRef.label[locale]}</span>
+            <span class="extra-note">{missingRef.note[locale]}</span>
+          </span>
+          <span class="extra-price">+{missingRef.price.percentOfPackage}%</span>
+        </label>
+      </div>
+    </fieldset>
+  </div>
+
+  {/* ===== Bảng tạm tính ===== */}
+  <aside class="receipt" id="planner-receipt" aria-label={p.receiptTitle}>
+    <h3 class="receipt-title">{p.receiptTitle}</h3>
+    <ul class="receipt-lines" data-lines></ul>
+    <p class="receipt-total">
+      <span>{p.total}</span>
+      <strong data-total aria-hidden="true"></strong>
+      <span class="sr-only" aria-live="polite" data-total-live></span>
+    </p>
+    <p class="receipt-note">{p.note}</p>
+    <div class="receipt-actions">
+      <a
+        class="receipt-book"
+        href={`/${locale}/book#vtuber`}
+        data-book-pick
+      >
+        {p.openForm}
+      </a>
+    </div>
+  </aside>
+
+  {/* Mobile: thanh tổng tiền dính đáy màn hình khi đang chọn */}
+  <a class="mini-total" href="#planner-receipt" data-mini>
+    <span>{p.total}</span>
+    <strong data-total-mini></strong>
+  </a>
+</form>
+
+<script>
+  import { vtuberLines, sum, money, PICK_KEY, type VtuberPick } from "../lib/estimate";
+  import type { Locale } from "../i18n";
+
+  const form = document.querySelector<HTMLFormElement>("[data-planner]")!;
+  const locale = form.dataset.locale as Locale;
+  const $ = <E extends HTMLElement = HTMLElement>(s: string) => form.querySelector<E>(s)!;
+  const input = (name: string) => form.elements.namedItem(name) as HTMLInputElement;
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)");
+  let shown = 0; // số tiền đang hiển thị (để chạy số từ cũ → mới)
+  let raf = 0;
+
+  function paintTotal(n: number) {
+    $("[data-total]").textContent = money(n, locale);
+    $("[data-total-mini]").textContent = money(n, locale);
+  }
+  function animateTotal(to: number) {
+    cancelAnimationFrame(raf);
+    if (reduce.matches || shown === 0) {
+      shown = to;
+      paintTotal(to);
+      return;
+    }
+    const from = shown;
+    const start = performance.now();
+    const tick = (now: number) => {
+      const k = Math.min(1, Math.max(0, (now - start) / 350));
+      shown = Math.round(from + (to - from) * (1 - Math.pow(1 - k, 3)));
+      paintTotal(shown);
+      if (k < 1) raf = requestAnimationFrame(tick);
+    };
+    tick(start);
+  }
+
+  function readPick(): VtuberPick {
+    return {
+      package: input("package").value,
+      level: input("level").value as VtuberPick["level"],
+      arkit: input("arkit").checked,
+      anims: [...form.querySelectorAll<HTMLInputElement>('[name="anim"]:checked')].map((i) => i.value),
+      shapes: Math.min(99, Math.max(0, parseInt(input("shapes").value, 10) || 0)),
+      missingRef: input("missingRef").checked,
+    };
+  }
+
+  function update() {
+    const { package: id, level } = readPick();
+
+    // Khóa tùy chọn không áp dụng cho gói đang chọn
+    form.querySelectorAll<HTMLElement>("[data-only]").forEach((el) => {
+      const ok = el.dataset.only!.split(" ").includes(id);
+      el.classList.toggle("locked", !ok);
+      el.querySelectorAll("input").forEach((i) => {
+        i.disabled = !ok;
+        if (!ok) i.checked = false;
+      });
+    });
+
+    // Giá và link ví dụ theo mức chi tiết (server đã in sẵn cả 2 mức)
+    form.querySelectorAll<HTMLElement>("[data-price-basic]").forEach((el) => {
+      el.textContent = (level === "basic" ? el.dataset.priceBasic : el.dataset.priceDetail)!;
+    });
+    const ex = $<HTMLAnchorElement>("[data-example-basic]");
+    ex.href = (level === "basic" ? ex.dataset.exampleBasic : ex.dataset.exampleDetail)!;
+
+    const lines = vtuberLines(readPick(), locale);
+    $("[data-lines]").replaceChildren(
+      ...lines.map((l) => {
+        const li = document.createElement("li");
+        const name = document.createElement("span");
+        const val = document.createElement("span");
+        name.textContent = l.label;
+        val.textContent = money(l.amount, locale);
+        li.append(name, val);
+        return li;
+      })
+    );
+    const total = sum(lines);
+    animateTotal(total);
+    $("[data-total-live]").textContent = money(total, locale);
+  }
+
+  form.addEventListener("input", update);
+  form.addEventListener("submit", (e) => e.preventDefault()); // Enter trong ô số không được tải lại trang
+  form.querySelectorAll<HTMLElement>("[data-step]").forEach((b) => {
+    b.addEventListener("click", () => {
+      const i = input("shapes");
+      i.value = String(Math.min(99, Math.max(0, (parseInt(i.value, 10) || 0) + Number(b.dataset.step))));
+      update();
+    });
+  });
+
+  // Mang lựa chọn sang trang đặt commission
+  $("[data-book-pick]").addEventListener("click", () => {
+    try {
+      sessionStorage.setItem(PICK_KEY, JSON.stringify(readPick()));
+    } catch (_e) {}
+  });
+
+  // Thanh tổng tiền mobile: ẩn khi bảng tạm tính đã vào màn hình
+  new IntersectionObserver((e) => {
+    $("[data-mini]").classList.toggle("off", e[0].isIntersecting);
+  }).observe($(".receipt"));
+
+  update();
+</script>
+
+<style>
+  .planner {
+    display: grid;
+    gap: 32px;
+  }
+  .planner-main {
+    display: flex;
+    flex-direction: column;
+    gap: 36px;
+    min-width: 0;
+  }
+  .group {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    min-width: 0;
+  }
+  .group legend {
+    padding: 0;
+    margin-bottom: 14px;
+    font-size: 19px;
+    font-weight: 700;
+    color: var(--color-text);
+  }
+
+  /* ===== Mức chi tiết: công tắc 2 nấc, nền trượt sang mức được chọn ===== */
+  .level-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 20px;
+  }
+  .level-switch {
+    position: relative;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    padding: 4px;
+    border-radius: 999px;
+    background: var(--color-surface-2);
+  }
+  .level-switch::before {
+    content: "";
+    position: absolute;
+    inset: 4px 50% 4px 4px;
+    border-radius: 999px;
+    background: var(--color-accent);
+    transition: transform 0.25s cubic-bezier(0.3, 1.3, 0.6, 1);
+  }
+  .level-switch:has(label:last-child input:checked)::before {
+    transform: translateX(100%);
+  }
+  .level-switch label {
+    position: relative;
+    cursor: pointer;
+  }
+  .level-switch input {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+  .level-switch span {
+    display: block;
+    padding: 10px 26px;
+    text-align: center;
+    font-weight: 600;
+    color: var(--color-text-muted);
+    transition: color 0.2s ease;
+  }
+  .level-switch input:checked + span {
+    color: var(--color-accent-fg);
+  }
+  .level-switch:has(:focus-visible) {
+    outline: 3px solid var(--color-accent);
+    outline-offset: 3px;
+  }
+  .example-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--color-accent);
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+
+  /* ===== Danh sách gói ===== */
+  .pkg-list {
+    border-radius: var(--radius-lg);
+    border: 1px solid var(--color-border);
+    background: var(--color-surface);
+    overflow: hidden;
+  }
+  .pkg {
+    position: relative;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    column-gap: 16px;
+    align-items: center;
+    padding: 18px 20px;
+    cursor: pointer;
+    transition: background-color 0.2s ease;
+  }
+  .pkg + .pkg {
+    border-top: 1px solid var(--color-border);
+  }
+  .pkg:hover {
+    background: color-mix(in oklab, var(--color-surface-2) 45%, transparent);
+  }
+  .pkg:has(input:checked) {
+    background: var(--color-surface-2);
+  }
+  .pkg:has(:focus-visible) {
+    outline: 3px solid var(--color-accent);
+    outline-offset: -3px;
+  }
+  .pkg input {
+    position: absolute;
+    opacity: 0;
+  }
+  .pkg-badge {
+    display: grid;
+    place-items: center;
+    width: 46px;
+    height: 46px;
+    border-radius: 50%;
+    border: 2px solid var(--color-border-strong);
+    font-family: var(--font-display);
+    font-size: 19px;
+    color: var(--color-text-muted);
+    transition:
+      background-color 0.2s ease,
+      color 0.2s ease,
+      border-color 0.2s ease;
+  }
+  .pkg input:checked + .pkg-badge {
+    background: var(--color-accent);
+    border-color: var(--color-accent);
+    color: var(--color-accent-fg);
+  }
+  .pkg-text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .pkg-name {
+    font-size: 17px;
+    font-weight: 700;
+    color: var(--color-text);
+  }
+  .pkg-tagline {
+    font-size: 14px;
+    color: var(--color-text-muted);
+  }
+  .pkg-price {
+    font-size: 19px;
+    font-weight: 700;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+    color: var(--color-text);
+  }
+  /* Mở/đóng mượt theo chiều cao thật nhờ grid 0fr → 1fr */
+  .pkg-more {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-rows: 0fr;
+    visibility: hidden;
+    transition:
+      grid-template-rows 0.35s cubic-bezier(0.4, 0, 0.2, 1),
+      visibility 0.35s;
+  }
+  .pkg:has(input:checked) .pkg-more {
+    grid-template-rows: 1fr;
+    visibility: visible;
+  }
+  .pkg-more-inner {
+    overflow: hidden;
+  }
+  .pkg-features {
+    display: grid;
+    gap: 10px 24px;
+    padding-top: 18px;
+  }
+  .pkg-feature {
+    display: flex;
+    gap: 8px;
+    font-size: 15px;
+    line-height: 1.5;
+    color: var(--color-text-muted);
+  }
+
+  /* ===== Tùy chọn thêm ===== */
+  .extras {
+    display: flex;
+    flex-direction: column;
+  }
+  .extra {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 10px 14px;
+    padding: 16px 0;
+    border-top: 1px solid var(--color-border);
+    transition: opacity 0.2s ease;
+  }
+  label.extra {
+    flex-wrap: nowrap;
+    cursor: pointer;
+  }
+  .extra.locked {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+  .extra.locked input,
+  .extra.locked .chip {
+    cursor: not-allowed;
+  }
+  .extra > input[type="checkbox"] {
+    width: 22px;
+    height: 22px;
+    margin: 1px 0 0;
+    flex-shrink: 0;
+    accent-color: var(--color-accent);
+    cursor: pointer;
+  }
+  .extra-text {
+    flex: 1 1 240px;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .extra-name {
+    font-weight: 600;
+    color: var(--color-text);
+  }
+  .extra-note {
+    max-width: 62ch;
+    font-size: 14px;
+    line-height: 1.55;
+    color: var(--color-text-muted);
+  }
+  .extra-price {
+    font-weight: 700;
+    white-space: nowrap;
+    color: var(--color-warning);
+    font-variant-numeric: tabular-nums;
+  }
+  .chips {
+    flex-basis: 100%;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .chip {
+    position: relative;
+    cursor: pointer;
+  }
+  .chip input {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    cursor: inherit;
+  }
+  .chip span {
+    display: block;
+    padding: 9px 14px;
+    border: 2px solid var(--color-border);
+    border-radius: 999px;
+    background: var(--color-surface);
+    font-size: 14px;
+    color: var(--color-text);
+    transition:
+      background-color 0.15s ease,
+      border-color 0.15s ease,
+      color 0.15s ease;
+  }
+  .chip b {
+    margin-left: 4px;
+    font-weight: 600;
+    color: var(--color-warning);
+  }
+  .chip input:checked + span {
+    background: var(--color-accent);
+    border-color: var(--color-accent);
+    color: var(--color-accent-fg);
+  }
+  .chip input:checked + span b {
+    color: inherit;
+  }
+  .chip:has(:focus-visible) span {
+    outline: 3px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+  .stepper {
+    display: inline-flex;
+    border: 2px solid var(--color-border);
+    border-radius: 999px;
+    background: var(--color-surface);
+    overflow: hidden;
+  }
+  .stepper button {
+    width: 44px;
+    height: 40px;
+    border: 0;
+    background: none;
+    color: var(--color-text);
+    font: inherit;
+    font-size: 20px;
+    cursor: pointer;
+  }
+  .stepper button:hover {
+    background: var(--color-surface-2);
+  }
+  .stepper input {
+    width: 44px;
+    border: 0;
+    background: none;
+    text-align: center;
+    font: inherit;
+    font-weight: 700;
+    color: var(--color-text);
+    appearance: textfield;
+    -moz-appearance: textfield;
+  }
+  .stepper input::-webkit-inner-spin-button {
+    display: none;
+  }
+
+  /* ===== Bảng tạm tính ===== */
+  .receipt {
+    align-self: start;
+    padding: 26px 24px;
+    border-radius: var(--radius-xl);
+    background: var(--color-accent);
+    color: var(--color-accent-fg);
+    scroll-margin-top: 80px;
+  }
+  .receipt-title {
+    margin: 0 0 16px;
+    font-size: 17px;
+    font-weight: 700;
+  }
+  .receipt-lines {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    font-size: 14px;
+    line-height: 1.45;
+  }
+  .receipt-lines :global(li) {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    animation: line-in 0.25s ease-out;
+  }
+  .receipt-lines :global(li span:last-child) {
+    white-space: nowrap;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+  @keyframes line-in {
+    from {
+      opacity: 0.4;
+    }
+  }
+  .receipt-total {
+    margin: 18px 0 0;
+    padding-top: 16px;
+    border-top: 2px dashed color-mix(in oklab, currentColor 40%, transparent);
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    font-size: 14px;
+  }
+  .receipt-total strong {
+    /* Không dùng font display: font đó thiếu ký hiệu ₫ */
+    font-weight: 700;
+    font-size: 34px;
+    line-height: 1.3;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+  .receipt-note {
+    margin: 10px 0 0;
+    font-size: 13.5px;
+    line-height: 1.55;
+    opacity: 0.85;
+  }
+  .receipt-actions {
+    margin-top: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .receipt-book {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 13px 18px;
+    border-radius: 999px;
+    font: inherit;
+    font-size: 15px;
+    font-weight: 700;
+    text-decoration: none;
+    cursor: pointer;
+    background: var(--color-accent-fg);
+    color: var(--color-accent);
+    transition: opacity 0.15s ease;
+  }
+  .receipt-book:hover {
+    opacity: 0.85;
+  }
+  .receipt :focus-visible {
+    outline-color: currentColor;
+  }
+
+  .mini-total {
+    position: sticky;
+    bottom: 12px;
+    z-index: 5;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 20px;
+    border-radius: 999px;
+    background: var(--color-accent);
+    color: var(--color-accent-fg);
+    text-decoration: none;
+    font-size: 14px;
+    box-shadow: var(--color-shadow);
+    transition: opacity 0.2s ease;
+    order: 1;
+  }
+  .mini-total strong {
+    font-size: 18px;
+  }
+  .mini-total.off {
+    opacity: 0;
+    pointer-events: none;
+  }
+  .receipt {
+    order: 2;
+  }
+
+  @media (max-width: 540px) {
+    .pkg {
+      grid-template-columns: auto minmax(0, 1fr);
+      padding: 16px;
+    }
+    .pkg-price {
+      grid-column: 2;
+      margin-top: 4px;
+    }
+  }
+  @media (min-width: 640px) {
+    .pkg-features {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+  @media (min-width: 960px) {
+    .planner {
+      grid-template-columns: minmax(0, 1fr) 330px;
+      gap: 48px;
+    }
+    .receipt {
+      position: sticky;
+      top: 80px;
+    }
+    .mini-total {
+      display: none;
+    }
+  }
+</style>

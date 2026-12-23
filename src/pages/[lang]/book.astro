@@ -1,0 +1,1256 @@
+---
+// Trang đặt commission, thay cho 2 Google Form cũ.
+//   • Câu hỏi:        src/lib/booking.ts
+//   • Tính tiền:      src/lib/estimate.ts (chung với trang chủ)
+//   • Nơi nhận đơn:   tools/order-receiver.gs, URL đặt ở content/config.json
+// Bài đang điền dở được lưu trong trình duyệt của khách (trừ ảnh), gửi xong thì xóa.
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import BookingField from "../../components/BookingField.astro";
+import Icon from "../../components/Icon.astro";
+import { getUI, formatPrice, LOCALES, type Locale } from "../../i18n";
+import { steps, type Service } from "../../lib/booking";
+import config from "../../../content/config.json";
+import packages from "../../../content/packages.json";
+import showcase from "../../../content/showcase.json";
+
+export function getStaticPaths() {
+  return LOCALES.map((lang) => ({ params: { lang } }));
+}
+const { lang } = Astro.params as { lang: Locale };
+const ui = getUI(lang);
+const t = ui.book;
+
+const services: { id: Service; label: string }[] = [
+  { id: "vtuber", label: ui.home.tabVtuber },
+  { id: "game", label: ui.home.tabGame },
+];
+const stepTitles = [...steps.map((s) => s.title[lang]), t.reviewTitle];
+const LAST = steps.length; // chỉ số của bước "Xem lại"
+
+// Nhân vật được lên màu dần theo tiến độ điền form
+const buddy = showcase.models.find((m) => m.id === "furuko") ?? showcase.models[0];
+
+// Khoảng giá Model Game theo loại khách (mức rẻ nhất tới đắt nhất)
+const range = (client: "indie" | "studio") => {
+  const { tiers } = packages.gameModel;
+  return `${formatPrice(tiers[0][client] as any, lang)} – ${formatPrice(tiers[tiers.length - 1][client] as any, lang)}`;
+};
+const gameRange = { indie: range("indie"), studio: range("studio") };
+---
+
+<BaseLayout locale={lang} currentPath="/book" title={t.title}>
+  <div class="book">
+    <form
+      class="book-main"
+      id="book-form"
+      novalidate
+      data-locale={lang}
+      data-endpoint={config.orderEndpoint}
+      data-text={JSON.stringify(t)}
+      data-game-range={JSON.stringify(gameRange)}
+    >
+      <h1 class="book-title">{t.title}</h1>
+
+      {/* Chọn dịch vụ */}
+      <div class="service" role="group" aria-label={t.serviceLabel}>
+        {
+          services.map((s, i) => (
+            <button type="button" data-service-btn={s.id} aria-pressed={i === 0 ? "true" : "false"}>
+              {s.label}
+            </button>
+          ))
+        }
+      </div>
+
+      {/* Các bước. Chỉ bấm được bước đã đi qua. */}
+      <ol class="steps">
+        {
+          stepTitles.map((title, i) => (
+            <li>
+              <button type="button" data-goto={i} disabled={i > 0}>
+                <span class="step-num">{i + 1}</span>
+                <span class="step-name">{title}</span>
+              </button>
+            </li>
+          ))
+        }
+      </ol>
+
+      {
+        steps.map((s, i) => (
+          <section class="step" data-step={i} hidden={i > 0}>
+            <h2 class="step-title" tabindex="-1">
+              {s.title[lang]}
+            </h2>
+            {services.map((sv, j) => (
+              <div class="step-fields" data-service={sv.id} hidden={j > 0}>
+                {s.questions[sv.id].map((q) => (
+                  <BookingField q={q} service={sv.id} locale={lang} />
+                ))}
+              </div>
+            ))}
+          </section>
+        ))
+      }
+
+      {/* Bước cuối: xem lại rồi gửi */}
+      <section class="step" data-step={LAST} hidden>
+        <h2 class="step-title" tabindex="-1">{t.reviewTitle}</h2>
+        <div class="review" data-review></div>
+        <div class="field agree" data-agree>
+          <label class="option">
+            <input type="checkbox" name="agree" />
+            <span class="option-mark" aria-hidden="true"><Icon name="check" size={14} /></span>
+            <span class="option-text">
+              <span class="option-label">{t.agree}</span>
+            </span>
+          </label>
+          <a class="agree-link" data-tos href={`/${lang}/tos`} target="_blank" rel="noopener">{t.readTos}</a>
+          <p class="field-error" role="alert"></p>
+        </div>
+        {/* Ô bẫy bot: người thật không thấy và không điền */}
+        <input class="trap" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" />
+      </section>
+
+      {/* Gửi lỗi: giữ nguyên bài đã điền, cho khách đường khác để gửi */}
+      <div class="fail" data-fail role="alert" hidden>
+        <p class="fail-title" data-fail-title></p>
+        <p>{t.failBody}</p>
+        <div class="fail-actions">
+          <button type="button" class="btn btn-line" data-copy><Icon name="copy" size={16} /><span>{t.copy}</span></button>
+          <a class="btn btn-line" href={config.contact.facebook} target="_blank" rel="noopener noreferrer">
+            <Icon name="facebook" size={16} />Facebook
+          </a>
+        </div>
+      </div>
+
+      <div class="nav">
+        <button type="button" class="btn btn-line" data-back hidden>{t.back}</button>
+        <button type="submit" class="btn btn-main" data-next>{t.next}</button>
+      </div>
+      <p class="saved">{t.saved}</p>
+    </form>
+
+    {/* Gửi xong */}
+    <section class="done" data-done hidden>
+      <h1 class="book-title" tabindex="-1">{t.doneTitle}</h1>
+      <p class="done-id">{t.doneId} <strong data-done-id></strong></p>
+      <p class="done-body">{t.doneBody}</p>
+      <a class="btn btn-main" href={`/${lang}/`}>{t.doneHome}</a>
+    </section>
+
+    <aside class="side">
+      <div class="buddy" style={`--stage:${buddy.stage};--ratio:${buddy.width}/${buddy.height}`} aria-hidden="true">
+        <div class="buddy-body">
+          <span class="buddy-line" style={`--line:url(/models/${buddy.id}-line.webp)`}></span>
+          <img src={`/models/${buddy.id}.webp`} alt="" width={buddy.width} height={buddy.height} />
+        </div>
+      </div>
+      <div class="bill">
+        <h2 class="bill-title">{ui.planner.receiptTitle}</h2>
+        <ul class="bill-lines" data-lines></ul>
+        <p class="bill-total" data-total aria-live="polite"></p>
+        <p class="bill-note" data-bill-note></p>
+      </div>
+    </aside>
+  </div>
+</BaseLayout>
+
+<script>
+  import { vtuberLines, sum, money, PICK_KEY, type VtuberPick } from "../../lib/estimate";
+  import type { Locale } from "../../i18n";
+
+  const form = document.getElementById("book-form") as HTMLFormElement;
+  const locale = form.dataset.locale as Locale;
+  const T = JSON.parse(form.dataset.text!);
+  const gameRange = JSON.parse(form.dataset.gameRange!);
+  const $ = <E extends HTMLElement = HTMLElement>(s: string, root: ParentNode = form) =>
+    root.querySelector<E>(s)!;
+  const $$ = <E extends HTMLElement = HTMLElement>(s: string, root: ParentNode = form) => [
+    ...root.querySelectorAll<E>(s),
+  ];
+
+  const DRAFT_KEY = "mirra.book.draft";
+  const MB = 1024 * 1024;
+  const MAX_FILE = 10 * MB; // khớp với giới hạn trong tools/order-receiver.gs
+  const MAX_TOTAL = 25 * MB;
+  const MAX_FILES = 10;
+  const TYPES = ["image/png", "image/jpeg", "image/webp"];
+
+  const stepEls = $$("[data-step]");
+  const LAST = stepEls.length - 1;
+  let service = "vtuber";
+  let step = 0;
+  let reached = 0; // bước xa nhất đã tới
+  let sending = false;
+  // Giữ nguyên mã này khi gửi lại, để server biết là cùng một đơn
+  let requestId = crypto.randomUUID();
+  const files: Record<string, File[]> = {}; // "vtuber.front" → ảnh
+
+  // ===== ĐỌC CÂU TRẢ LỜI =====
+  const fieldsOf = (root: ParentNode) =>
+    $$(`[data-service="${service}"] [data-field]`, root).filter((f) => !f.hidden);
+  const field = (id: string) => $(`[data-service="${service}"] [data-field="${id}"]`);
+  const checked = (f: HTMLElement) => $$<HTMLInputElement>(".option input:checked", f);
+
+  function ids(id: string): string[] {
+    const f = field(id);
+    return !f || f.hidden ? [] : checked(f).map((i) => i.value);
+  }
+  // Câu trả lời dạng chữ, dùng cho phần xem lại và gửi đi
+  function answer(f: HTMLElement): string {
+    if (f.dataset.type === "refs") {
+      const n = allFiles().length;
+      return n ? `${n} ${T.images}` : "";
+    }
+    if (f.dataset.type === "radio" || f.dataset.type === "checkbox") {
+      return checked(f)
+        .map((i) => {
+          const label = $(".option-label", i.closest(".option")!).textContent!;
+          return "other" in i.dataset ? `${label}: ${$<HTMLInputElement>(".other-input", f).value.trim()}` : label;
+        })
+        .join(", ");
+    }
+    return $<HTMLInputElement>(".input", f).value.trim();
+  }
+  function allFiles() {
+    return Object.entries(files)
+      .filter(([k]) => k.startsWith(service + "."))
+      // Đã chọn "thiếu góc" thì vẫn giữ các ảnh khách tải lên
+      .flatMap(([k, list]) => list.map((file) => ({ slot: k.split(".")[1], file })));
+  }
+
+  function pick(): VtuberPick {
+    return {
+      package: ids("package")[0] ?? "",
+      level: (ids("level")[0] ?? "basic") as VtuberPick["level"],
+      arkit: ids("arkit").length > 0,
+      anims: ids("anims"),
+      shapes: Math.min(99, Math.max(0, parseInt($<HTMLInputElement>(".input", field("shapes")).value, 10) || 0)),
+      missingRef: ids("refs")[0] === "missing",
+    };
+  }
+
+  // ===== CẬP NHẬT GIAO DIỆN =====
+  function refresh() {
+    // Ẩn/hiện câu hỏi phụ thuộc. Chạy theo thứ tự nên câu cha luôn xét trước.
+    $$(`[data-service="${service}"] [data-field]`).forEach((f) => {
+      if (f.dataset.when) {
+        const w = JSON.parse(f.dataset.when);
+        f.hidden = !ids(w.id).some((v) => w.in.includes(v));
+      }
+      const other = f.querySelector<HTMLInputElement>(".other-input");
+      if (other) other.hidden = !checked(f).some((i) => "other" in i.dataset);
+      // Đáp án không nhận đơn được → báo ngay, không đợi bấm Tiếp
+      const blocked = checked(f).some((i) => "block" in i.dataset);
+      if (blocked) setError(f, T.blocked);
+      else if (f.classList.contains("blocked")) setError(f, "");
+      f.classList.toggle("blocked", blocked);
+    });
+    renderBill();
+    renderProgress();
+  }
+
+  function renderProgress() {
+    const need = fieldsOf(form).filter((f) => "required" in f.dataset);
+    const done = need.filter((f) => answer(f)).length;
+    const p = need.length ? done / need.length : 0;
+    document.querySelector<HTMLElement>(".buddy")!.style.setProperty("--todo", `${(1 - p) * 100}%`);
+  }
+
+  function renderBill() {
+    const lines = document.querySelector("[data-lines]")!;
+    const total = document.querySelector("[data-total]")!;
+    const note = document.querySelector("[data-bill-note]")!;
+    lines.replaceChildren();
+    if (service === "game") {
+      const client = ids("client")[0] as "indie" | "studio" | undefined;
+      total.textContent = client ? gameRange[client] : T.pickClient;
+      note.textContent = T.gameNote;
+    } else {
+      const list = vtuberLines(pick(), locale);
+      for (const l of list) {
+        const li = document.createElement("li");
+        const a = document.createElement("span");
+        const b = document.createElement("span");
+        a.textContent = l.label;
+        b.textContent = money(l.amount, locale);
+        li.append(a, b);
+        lines.append(li);
+      }
+      total.textContent = list.length ? money(sum(list), locale) : T.pickPackage;
+      note.textContent = T.vtuberNote;
+    }
+    total.classList.toggle("is-hint", service === "game" ? !ids("client").length : !ids("package").length);
+  }
+
+  function show(n: number, focus = true) {
+    step = n;
+    reached = Math.max(reached, n);
+    stepEls.forEach((s, i) => (s.hidden = i !== n));
+    $$<HTMLButtonElement>("[data-goto]").forEach((b, i) => {
+      b.disabled = i > reached;
+      if (i === n) b.setAttribute("aria-current", "step");
+      else b.removeAttribute("aria-current");
+      b.classList.toggle("passed", i < n);
+    });
+    $("[data-back]").hidden = n === 0;
+    $("[data-next]").textContent = n === LAST ? T.send : T.next;
+    $("[data-fail]").hidden = true;
+    if (n === LAST) renderReview();
+    if (focus) {
+      form.scrollIntoView({ block: "start" });
+      $(".step-title", stepEls[n]).focus({ preventScroll: true });
+    }
+  }
+
+  function setService(s: string) {
+    service = s;
+    $$("[data-service-btn]").forEach((b) =>
+      b.setAttribute("aria-pressed", String(b.dataset.serviceBtn === s))
+    );
+    $$("[data-service]").forEach((g) => (g.hidden = g.dataset.service !== s));
+    const tos = $<HTMLAnchorElement>("[data-tos]");
+    tos.hash = s;
+    refresh();
+  }
+
+  function renderReview() {
+    const box = $("[data-review]");
+    box.replaceChildren();
+    stepEls.slice(0, LAST).forEach((s, i) => {
+      const group = document.createElement("section");
+      const head = document.createElement("div");
+      const h = document.createElement("h3");
+      const edit = document.createElement("button");
+      const dl = document.createElement("dl");
+      head.className = "review-head";
+      h.textContent = $(".step-title", s).textContent!.trim();
+      edit.type = "button";
+      edit.textContent = T.edit;
+      edit.setAttribute("aria-label", `${T.edit}: ${h.textContent}`);
+      edit.addEventListener("click", () => show(i));
+      for (const f of fieldsOf(s)) {
+        const value = answer(f);
+        if (!value) continue;
+        const dt = document.createElement("dt");
+        const dd = document.createElement("dd");
+        dt.textContent = labelOf(f);
+        dd.textContent = value;
+        dl.append(dt, dd);
+      }
+      head.append(h, edit);
+      group.append(head, dl);
+      box.append(group);
+    });
+  }
+  // Tên câu hỏi, bỏ chữ "(không bắt buộc)"
+  const labelOf = (f: HTMLElement) => $(".field-label", f).firstChild!.textContent!.trim();
+
+  // ===== KIỂM TRA LỖI =====
+  function setError(f: HTMLElement, msg: string) {
+    $(".field-error", f).textContent = msg;
+    f.classList.toggle("invalid", !!msg);
+    f.querySelectorAll(".input").forEach((i) =>
+      msg ? i.setAttribute("aria-invalid", "true") : i.removeAttribute("aria-invalid")
+    );
+  }
+  function problem(f: HTMLElement): string {
+    if (checked(f).some((i) => "block" in i.dataset)) return T.blocked;
+    const other = f.querySelector<HTMLInputElement>(".other-input");
+    if (other && !other.hidden && !other.value.trim()) return T.errOther;
+
+    const type = f.dataset.type;
+    if (type === "refs") {
+      // Có link folder thì không bắt buộc tải ảnh. Không link thì cần góc trước + ngang.
+      const link = $<HTMLInputElement>(".input", field("refLink")).value.trim();
+      const has = (slot: string) => (files[`${service}.${slot}`] ?? []).length > 0;
+      return link || (has("front") && has("side")) ? "" : T.errRefs;
+    }
+    const value = answer(f);
+    if (!value) return "required" in f.dataset ? (type === "radio" || type === "checkbox" ? T.errPick : T.errFill) : "";
+    const input = f.querySelector<HTMLInputElement>(".input:not(.other-input)");
+    if (type === "email" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) return T.errEmail;
+    if (type === "url" && !/^https?:\/\/\S+\.\S+/.test(value)) return T.errUrl;
+    if (type === "date" && value < new Date().toLocaleDateString("sv")) return T.errDate;
+    if (type === "number" && !input!.checkValidity()) return T.errNumber;
+    return "";
+  }
+  function validate(n: number): boolean {
+    let first: HTMLElement | null = null;
+    for (const f of fieldsOf(stepEls[n])) {
+      const msg = problem(f);
+      setError(f, msg);
+      if (msg && !first) first = f;
+    }
+    if (first) {
+      first.scrollIntoView({ block: "center" });
+      $("input:not([hidden]), textarea", first).focus({ preventScroll: true });
+    }
+    return !first;
+  }
+
+  // ===== ẢNH THAM KHẢO =====
+  function renderSlot(slot: HTMLElement) {
+    const list = files[`${service}.${slot.dataset.slot}`] ?? [];
+    const box = $(".slot-files", slot);
+    box.querySelectorAll("img").forEach((i) => URL.revokeObjectURL(i.src));
+    box.replaceChildren(
+      ...list.map((file, i) => {
+        const wrap = document.createElement("span");
+        const img = document.createElement("img");
+        const del = document.createElement("button");
+        img.src = URL.createObjectURL(file);
+        img.alt = file.name;
+        del.type = "button";
+        del.textContent = "×";
+        del.setAttribute("aria-label", `${T.remove} ${file.name}`);
+        del.addEventListener("click", () => {
+          list.splice(i, 1);
+          renderSlot(slot);
+          $("input", slot).focus();
+        });
+        wrap.append(img, del);
+        return wrap;
+      })
+    );
+    slot.classList.toggle("filled", list.length > 0);
+  }
+  $$<HTMLInputElement>('[data-slot] input[type="file"]').forEach((input) => {
+    const slot = input.closest<HTMLElement>("[data-slot]")!;
+    const f = slot.closest<HTMLElement>("[data-field]")!;
+    input.addEventListener("change", () => {
+      const key = `${service}.${slot.dataset.slot}`;
+      let msg = "";
+      for (const file of input.files ?? []) {
+        const others = allFiles().filter((x) => input.multiple || x.slot !== slot.dataset.slot);
+        const size = others.reduce((s, x) => s + x.file.size, 0) + file.size;
+        if (!TYPES.includes(file.type)) msg = T.errType;
+        else if (file.size > MAX_FILE) msg = T.errSize;
+        else if (size > MAX_TOTAL || others.length >= MAX_FILES) msg = T.errTotal;
+        else files[key] = input.multiple ? [...(files[key] ?? []), file] : [file];
+      }
+      input.value = ""; // cho phép chọn lại đúng file vừa xóa
+      renderSlot(slot);
+      setError(f, msg);
+    });
+  });
+
+  // ===== LƯU BÀI ĐANG ĐIỀN DỞ (không gồm ảnh) =====
+  function saveDraft() {
+    const data: Record<string, string[]> = {};
+    new FormData(form).forEach((v, k) => {
+      if (typeof v === "string" && v && k.includes(".")) (data[k] ??= []).push(v);
+    });
+    try {
+      localStorage.setItem(DRAFT_KEY, JSON.stringify({ service, data }));
+    } catch (_e) {}
+  }
+  function fill(data: Record<string, string[]>) {
+    $$<HTMLInputElement>("[name]").forEach((i) => {
+      const v = data[i.name];
+      if (!v) return;
+      if (i.type === "radio" || i.type === "checkbox") i.checked = v.includes(i.value);
+      else i.value = v[0];
+    });
+  }
+
+  // ===== GỬI ĐƠN =====
+  const readBase64 = (file: File) =>
+    new Promise<string>((ok, no) => {
+      const r = new FileReader();
+      r.onload = () => ok((r.result as string).split(",")[1]);
+      r.onerror = () => no(r.error);
+      r.readAsDataURL(file);
+    });
+  const estimateText = () => document.querySelector("[data-total]")!.textContent!;
+
+  function fail(title: string) {
+    $("[data-fail-title]").textContent = title;
+    const box = $("[data-fail]");
+    box.hidden = false;
+    box.scrollIntoView({ block: "center" });
+  }
+
+  async function send() {
+    const agree = $("[data-agree]");
+    if (!$<HTMLInputElement>("input", agree).checked) {
+      setError(agree, T.errAgree);
+      $("input", agree).focus();
+      return;
+    }
+    setError(agree, "");
+    // Khách có thể đã sửa/chuyển dịch vụ ở bước trước → kiểm tra lại từ đầu
+    for (let i = 0; i < LAST; i++) {
+      if (fieldsOf(stepEls[i]).some(problem)) {
+        show(i);
+        validate(i);
+        return;
+      }
+    }
+    if (!form.dataset.endpoint) return fail(T.failSetup);
+
+    const next = $<HTMLButtonElement>("[data-next]");
+    sending = true;
+    next.disabled = true;
+    next.textContent = T.sending;
+    $("[data-fail]").hidden = true;
+    try {
+      const answers: Record<string, string> = {};
+      fieldsOf(form).forEach((f) => {
+        if (f.dataset.type !== "refs") answers[f.dataset.field!] = answer(f);
+      });
+      const images = await Promise.all(
+        allFiles().map(async ({ slot, file }) => ({ slot, type: file.type, data: await readBase64(file) }))
+      );
+      // Không đặt Content-Type JSON: Apps Script không trả lời được CORS preflight
+      const res = await fetch(form.dataset.endpoint, {
+        method: "POST",
+        body: JSON.stringify({
+          requestId,
+          service,
+          locale,
+          answers,
+          estimate: estimateText(),
+          files: images,
+          website: $<HTMLInputElement>(".trap").value,
+        }),
+        signal: AbortSignal.timeout(120000),
+      });
+      const out = await res.json();
+      if (!out.ok) throw new Error(out.error);
+
+      localStorage.removeItem(DRAFT_KEY);
+      sessionStorage.removeItem(PICK_KEY);
+      form.hidden = true;
+      const done = document.querySelector<HTMLElement>("[data-done]")!;
+      done.querySelector("[data-done-id]")!.textContent = out.id;
+      done.hidden = false;
+      document.querySelector(".book")!.classList.add("is-done");
+      window.scrollTo({ top: 0 });
+      done.querySelector<HTMLElement>("h1")!.focus({ preventScroll: true });
+    } catch (e) {
+      console.error(e);
+      fail(T.failTitle);
+    } finally {
+      sending = false;
+      next.disabled = false;
+      next.textContent = T.send;
+    }
+  }
+
+  // ===== SỰ KIỆN =====
+  form.addEventListener("input", (e) => {
+    refresh();
+    // Đang báo lỗi mà khách sửa đúng rồi thì gỡ lỗi ngay
+    const f = (e.target as HTMLElement).closest<HTMLElement>("[data-field]");
+    if (f?.classList.contains("invalid") && !f.classList.contains("blocked")) setError(f, problem(f));
+    // Dán link folder xong thì ô ảnh không còn bắt buộc nữa
+    if (f?.dataset.field === "refLink" && field("files").classList.contains("invalid")) {
+      setError(field("files"), problem(field("files")));
+    }
+    saveDraft();
+  });
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    if (sending) return;
+    if (step === LAST) send();
+    else if (validate(step)) show(step + 1);
+  });
+  $("[data-back]").addEventListener("click", () => show(step - 1));
+  $$("[data-goto]").forEach((b) =>
+    b.addEventListener("click", () => {
+      const n = Number(b.dataset.goto);
+      // Lùi thì tự do; tiến thì phải qua kiểm tra của bước đang đứng
+      if (n < step || validate(step)) show(n);
+    })
+  );
+  $$("[data-service-btn]").forEach((b) =>
+    b.addEventListener("click", () => {
+      if (b.dataset.serviceBtn === service) return;
+      setService(b.dataset.serviceBtn!);
+      reached = 0;
+      show(0, false);
+      saveDraft();
+    })
+  );
+  $("[data-copy]").addEventListener("click", async (e) => {
+    const label = $("span", e.currentTarget as HTMLElement);
+    const text = fieldsOf(form)
+      .filter((f) => answer(f))
+      .map((f) => `${labelOf(f)} ${answer(f)}`)
+      .concat(`${T.estimate}: ${estimateText()}`)
+      .join("\n");
+    try {
+      await navigator.clipboard.writeText(text);
+      label.textContent = T.copied;
+    } catch (_e) {
+      label.textContent = T.copyFailed;
+    }
+    setTimeout(() => (label.textContent = T.copy), 1800);
+  });
+
+  // ===== KHỞI TẠO =====
+  // Ưu tiên: bài dở → lựa chọn vừa bấm ở trang chủ → #vtuber / #game trên URL
+  try {
+    const draft = JSON.parse(localStorage.getItem(DRAFT_KEY) || "null");
+    if (draft) {
+      fill(draft.data);
+      service = draft.service;
+    }
+    const p = JSON.parse(sessionStorage.getItem(PICK_KEY) || "null") as VtuberPick | null;
+    if (p) {
+      sessionStorage.removeItem(PICK_KEY);
+      // Bỏ các lựa chọn gói cũ rồi mới điền lựa chọn mới
+      $$<HTMLInputElement>('[name="vtuber.anims"], [name="vtuber.arkit"]').forEach((i) => (i.checked = false));
+      fill({
+        "vtuber.package": [p.package],
+        "vtuber.level": [p.level],
+        "vtuber.anims": p.anims,
+        "vtuber.arkit": p.arkit ? ["yes"] : [],
+        "vtuber.shapes": [String(p.shapes || "")],
+        ...(p.missingRef ? { "vtuber.refs": ["missing"] } : {}),
+      });
+    }
+  } catch (_e) {}
+  function fromHash() {
+    const h = location.hash.slice(1);
+    return h === "vtuber" || h === "game" ? h : null;
+  }
+  setService(fromHash() ?? service);
+  show(0, false);
+  // Đang ở trang này mà chọn dịch vụ khác từ menu "Đặt commission"
+  window.addEventListener("hashchange", () => {
+    const h = fromHash();
+    if (h && h !== service) $(`[data-service-btn="${h}"]`).click();
+  });
+</script>
+
+<style>
+  .book {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 36px 20px 40px;
+    display: grid;
+    gap: 40px 56px;
+  }
+  .book-main {
+    min-width: 0;
+    scroll-margin-top: 72px;
+  }
+  .book-title {
+    margin: 0 0 22px;
+    font-size: clamp(28px, 4.4vw, 46px);
+    color: var(--color-text);
+  }
+  .book [tabindex="-1"]:focus {
+    outline: none;
+  }
+
+  /* ===== Chọn dịch vụ: giống thanh tab ở trang chủ ===== */
+  .service {
+    position: relative;
+    display: inline-grid;
+    grid-template-columns: 1fr 1fr;
+    padding: 5px;
+    border-radius: 999px;
+    background: var(--color-surface-2);
+  }
+  .service::before {
+    content: "";
+    position: absolute;
+    inset: 5px 50% 5px 5px;
+    border-radius: 999px;
+    background: var(--color-accent);
+    transition: transform 0.3s cubic-bezier(0.3, 1.25, 0.6, 1);
+  }
+  .service:has(button:last-child[aria-pressed="true"])::before {
+    transform: translateX(100%);
+  }
+  .service button {
+    position: relative;
+    padding: 11px 22px;
+    border: 0;
+    border-radius: 999px;
+    background: none;
+    font: inherit;
+    font-weight: 700;
+    color: var(--color-text-muted);
+    cursor: pointer;
+    transition: color 0.2s ease;
+  }
+  .service button[aria-pressed="true"] {
+    color: var(--color-accent-fg);
+  }
+
+  /* ===== Thanh bước ===== */
+  .steps {
+    list-style: none;
+    margin: 28px 0 36px;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 6px;
+  }
+  .steps button {
+    width: 100%;
+    padding: 12px 0 0;
+    border: 0;
+    border-top: 5px solid var(--color-border);
+    background: none;
+    display: flex;
+    gap: 6px;
+    text-align: left;
+    font: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--color-text-subtle);
+    cursor: pointer;
+    transition: border-color 0.3s ease;
+  }
+  .steps button:disabled {
+    cursor: default;
+  }
+  .steps button.passed {
+    border-color: var(--color-success);
+    color: var(--color-text-muted);
+  }
+  .steps button[aria-current] {
+    border-color: var(--color-accent);
+    color: var(--color-text);
+  }
+
+  .step-title {
+    margin: 0 0 26px;
+    font-size: clamp(21px, 2.6vw, 27px);
+    color: var(--color-text);
+  }
+  .step-fields {
+    display: flex;
+    flex-direction: column;
+    gap: 34px;
+  }
+  .book [hidden] {
+    display: none !important;
+  }
+
+  /* ===== Câu hỏi (markup nằm trong BookingField.astro) ===== */
+  .book :global(.field) {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    min-width: 0;
+  }
+  .book :global(.field-label) {
+    display: block;
+    padding: 0;
+    margin-bottom: 10px;
+    font-size: 17px;
+    font-weight: 700;
+    line-height: 1.45;
+    color: var(--color-text);
+  }
+  .book :global(.optional) {
+    margin-left: 6px;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--color-text-subtle);
+  }
+  .book :global(.field-hint) {
+    margin: -4px 0 12px;
+    max-width: 62ch;
+    font-size: 15px;
+    line-height: 1.55;
+    color: var(--color-text-muted);
+  }
+  .book :global(.field-hint a),
+  .agree-link {
+    margin-left: 6px;
+    font-weight: 600;
+    color: var(--color-accent);
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+  .book :global(.options) {
+    display: grid;
+    gap: 8px;
+  }
+  .book :global(.options.compact) {
+    display: flex;
+    flex-wrap: wrap;
+  }
+  .book :global(.option) {
+    position: relative;
+    display: flex;
+    gap: 12px;
+    padding: 13px 16px;
+    border: 2px solid var(--color-border);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+    cursor: pointer;
+    transition:
+      border-color 0.15s ease,
+      background-color 0.15s ease;
+  }
+  .book :global(.option:hover) {
+    border-color: var(--color-border-strong);
+  }
+  .book :global(.option input) {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+  .book :global(.option:has(input:checked)) {
+    border-color: var(--color-accent);
+    background: var(--color-surface-2);
+  }
+  .book :global(.option:has(:focus-visible)) {
+    outline: 3px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+  .book :global(.option-mark) {
+    flex-shrink: 0;
+    display: grid;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    margin-top: 1px;
+    border: 2px solid var(--color-border-strong);
+    border-radius: 50%;
+    color: transparent;
+    transition: background-color 0.15s ease;
+  }
+  .book :global(.option input[type="checkbox"] + .option-mark) {
+    border-radius: 6px;
+  }
+  .book :global(.option input:checked + .option-mark) {
+    border-color: var(--color-accent);
+    background: var(--color-accent);
+    color: var(--color-accent-fg);
+  }
+  .book :global(.option-text) {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .book :global(.option-label) {
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 1.5;
+    color: var(--color-text);
+  }
+  .book :global(.option-note) {
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--color-text-muted);
+  }
+  .book :global(.input) {
+    width: 100%;
+    padding: 13px 16px;
+    border: 2px solid var(--color-border);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+    font: inherit;
+    font-size: 16px; /* dưới 16px thì iPhone tự phóng to khi bấm vào ô */
+    color: var(--color-text);
+  }
+  .book :global(.input::placeholder) {
+    color: var(--color-text-subtle);
+  }
+  .book :global(.input:focus) {
+    outline: none;
+    border-color: var(--color-accent);
+  }
+  .book :global(.input-number) {
+    max-width: 120px;
+  }
+  .book :global(.other-input) {
+    margin-top: 10px;
+  }
+  .book :global(.field-error) {
+    margin: 10px 0 0;
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1.5;
+    color: var(--color-danger);
+  }
+  .book :global(.field-error:empty) {
+    display: none;
+  }
+  .book :global(.invalid .input),
+  .book :global(.blocked .option:has(input:checked)) {
+    border-color: var(--color-danger);
+  }
+
+  /* ===== Ô ảnh ===== */
+  .book :global(.slots) {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+  }
+  .book :global(.slot) {
+    position: relative;
+    min-height: 150px;
+    border: 2px dashed var(--color-border-strong);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+    display: grid;
+    overflow: hidden;
+  }
+  .book :global(.slot:hover) {
+    border-color: var(--color-accent);
+  }
+  .book :global(.slot:has(input:focus-visible)) {
+    outline: 3px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+  .book :global(.slot input) {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    opacity: 0;
+    cursor: pointer;
+  }
+  .book :global(.slot-empty) {
+    grid-area: 1 / 1;
+    place-self: center;
+    padding: 8px;
+    display: grid;
+    justify-items: center;
+    gap: 2px;
+    text-align: center;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--color-text-muted);
+  }
+  .book :global(.slot-plus) {
+    font-size: 28px;
+    line-height: 1;
+    color: var(--color-accent);
+  }
+  .book :global(.slot-files) {
+    grid-area: 1 / 1;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(60px, 1fr));
+    gap: 2px;
+    pointer-events: none; /* bấm xuyên xuống input để đổi ảnh */
+    z-index: 1;
+  }
+  .book :global(.slot-files span) {
+    position: relative;
+    background: var(--color-surface-2);
+  }
+  .book :global(.slot-files img) {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+  .book :global(.slot-files button) {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    width: 30px;
+    height: 30px;
+    border: 0;
+    border-radius: 50%;
+    background: var(--color-accent);
+    color: var(--color-accent-fg);
+    font-size: 18px;
+    line-height: 1;
+    cursor: pointer;
+    pointer-events: auto;
+  }
+  .book :global(.slot.filled .slot-empty) {
+    visibility: hidden;
+  }
+  @media (min-width: 560px) {
+    .book :global(.slots) {
+      grid-template-columns: repeat(4, 1fr);
+    }
+    .book :global(.slot) {
+      min-height: 190px;
+    }
+  }
+
+  /* ===== Xem lại ===== */
+  .review {
+    margin-bottom: 28px;
+  }
+  .review :global(section) {
+    padding: 18px 0;
+    border-top: 1px solid var(--color-border);
+  }
+  .review :global(.review-head) {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 10px;
+  }
+  .review :global(h3) {
+    margin: 0;
+    font-size: 17px;
+    font-weight: 700;
+    color: var(--color-text);
+  }
+  .review :global(button) {
+    padding: 6px 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    font-weight: 600;
+    color: var(--color-accent);
+    text-decoration: underline;
+    text-underline-offset: 4px;
+    cursor: pointer;
+  }
+  .review :global(dl) {
+    margin: 0;
+    display: grid;
+    gap: 2px 24px;
+    font-size: 15px;
+    line-height: 1.55;
+  }
+  .review :global(dt) {
+    color: var(--color-text-muted);
+  }
+  .review :global(dd) {
+    margin: 0 0 10px;
+    font-weight: 600;
+    color: var(--color-text);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  @media (min-width: 640px) {
+    .review :global(dl) {
+      grid-template-columns: 1fr 1.2fr;
+      row-gap: 10px;
+    }
+    .review :global(dd) {
+      margin: 0;
+    }
+  }
+  .agree-link {
+    display: inline-block;
+    margin: 12px 0 0;
+  }
+  .trap {
+    position: absolute;
+    left: -9999px;
+  }
+
+  /* ===== Nút, báo lỗi gửi ===== */
+  .nav {
+    margin-top: 36px;
+    display: flex;
+    gap: 10px;
+  }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 14px 26px;
+    border: 2px solid transparent;
+    border-radius: 999px;
+    font: inherit;
+    font-size: 16px;
+    font-weight: 700;
+    text-decoration: none;
+    cursor: pointer;
+  }
+  .btn-main {
+    background: var(--color-accent);
+    color: var(--color-accent-fg);
+  }
+  .btn-main:hover {
+    background: var(--color-accent-hover);
+  }
+  .btn-main:disabled {
+    opacity: 0.6;
+    cursor: progress;
+  }
+  .btn-line {
+    border-color: var(--color-border-strong);
+    background: transparent;
+    color: var(--color-text);
+  }
+  .btn-line:hover {
+    border-color: var(--color-text);
+  }
+  .saved {
+    margin: 16px 0 0;
+    font-size: 14px;
+    color: var(--color-text-subtle);
+  }
+  .fail {
+    margin-top: 28px;
+    padding: 20px;
+    border: 2px solid var(--color-danger);
+    border-radius: var(--radius-md);
+    line-height: 1.6;
+    color: var(--color-text);
+  }
+  .fail p {
+    margin: 0;
+  }
+  .fail-title {
+    font-weight: 700;
+  }
+  .fail-actions {
+    margin-top: 14px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  /* ===== Gửi xong ===== */
+  .done {
+    align-self: center;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 14px;
+    font-size: 17px;
+    line-height: 1.65;
+    color: var(--color-text);
+  }
+  .done p {
+    margin: 0;
+    max-width: 52ch;
+  }
+  .done .book-title {
+    margin: 0;
+  }
+  .done .btn {
+    margin-top: 12px;
+  }
+
+  /* ===== Cột phải: nhân vật lên màu + tạm tính ===== */
+  .buddy {
+    display: none;
+    justify-content: center;
+    align-items: flex-end;
+    height: 340px;
+    border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+    background: var(--stage);
+    overflow: hidden;
+  }
+  :global([data-theme="dark"]) .buddy {
+    background: oklch(from var(--stage) 0.4 0.05 h);
+  }
+  .buddy-body {
+    position: relative;
+    height: 94%;
+    aspect-ratio: var(--ratio);
+  }
+  .buddy-line,
+  .buddy img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  .buddy-line {
+    background: var(--color-text);
+    -webkit-mask: var(--line) bottom / contain no-repeat;
+    mask: var(--line) bottom / contain no-repeat;
+  }
+  /* --todo: phần chưa điền xong (100% → 0%), script cập nhật */
+  .buddy img {
+    clip-path: inset(var(--todo, 100%) 0 0 0);
+    transition: clip-path 0.7s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  .bill {
+    padding: 22px 24px;
+    border-radius: var(--radius-xl);
+    background: var(--color-accent);
+    color: var(--color-accent-fg);
+  }
+  .bill-title {
+    margin: 0 0 12px;
+    font-family: inherit;
+    font-size: 16px;
+    font-weight: 700;
+  }
+  .bill-lines {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 8px;
+    font-size: 14px;
+    line-height: 1.45;
+  }
+  .bill-lines :global(li) {
+    display: flex;
+    justify-content: space-between;
+    gap: 14px;
+  }
+  .bill-lines :global(li span:last-child) {
+    white-space: nowrap;
+    font-weight: 600;
+  }
+  .bill-total {
+    margin: 12px 0 0;
+    font-size: 26px;
+    font-weight: 700;
+    line-height: 1.3;
+    font-variant-numeric: tabular-nums;
+  }
+  .bill-total.is-hint {
+    font-size: 16px;
+    font-weight: 500;
+  }
+  .bill-note {
+    margin: 8px 0 0;
+    font-size: 13.5px;
+    line-height: 1.55;
+    opacity: 0.85;
+  }
+
+  @media (max-width: 639px) {
+    /* Mobile: chỉ hiện tên bước đang làm */
+    .step-name {
+      display: none;
+    }
+    .steps button[aria-current] .step-name {
+      display: inline;
+      padding-right: 8px;
+      white-space: nowrap;
+    }
+    .nav .btn-main {
+      flex: 1;
+    }
+  }
+  /* Gửi xong thì khoe nhân vật đã lên màu, kể cả trên mobile */
+  .is-done .buddy {
+    display: flex;
+    border-radius: var(--radius-xl);
+  }
+  .is-done .bill {
+    display: none;
+  }
+  @media (min-width: 960px) {
+    .book {
+      grid-template-columns: minmax(0, 1fr) 330px;
+      padding-top: 52px;
+    }
+    .side {
+      position: sticky;
+      top: 76px;
+      align-self: start;
+    }
+    .buddy {
+      display: flex;
+    }
+    .side .bill {
+      border-radius: 0 0 var(--radius-xl) var(--radius-xl);
+    }
+    .is-done .buddy {
+      height: 480px;
+    }
+  }
+</style>

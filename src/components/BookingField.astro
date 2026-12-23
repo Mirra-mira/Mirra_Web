@@ -1,0 +1,154 @@
+---
+// Một câu hỏi của form đặt commission. Loại câu hỏi và nội dung lấy từ
+// src/lib/booking.ts; phần xử lý (ẩn/hiện, kiểm tra lỗi) nằm ở pages/[lang]/book.astro.
+import Icon from "./Icon.astro";
+import type { Question, Service } from "../lib/booking";
+import { getUI, type Locale } from "../i18n";
+
+export interface Props {
+  q: Question;
+  service: Service;
+  locale: Locale;
+}
+const { q, service, locale } = Astro.props;
+const t = getUI(locale).book;
+// Tiền tố dịch vụ để nhóm radio cùng id của 2 form không đá nhau
+const name = `${service}.${q.id}`;
+const key = `${service}-${q.id}`;
+const isGroup = q.type === "radio" || q.type === "checkbox" || q.type === "refs";
+const Wrap = isGroup ? "fieldset" : "div";
+const Title = isGroup ? "legend" : "label";
+const describedBy = `${q.hint ? `${key}-hint ` : ""}${key}-error`;
+// Đáp án ngắn, không có ghi chú → xếp dạng viên thuốc; còn lại xếp hàng dọc
+const compact = q.options?.every((o) => !o.note && o.label[locale].length < 22);
+
+const slots = [
+  { id: "front", label: t.slotFront, multiple: false },
+  { id: "side", label: t.slotSide, multiple: false },
+  { id: "back", label: t.slotBack, multiple: false },
+  { id: "detail", label: t.slotDetail, multiple: true },
+];
+---
+
+<Wrap
+  class="field"
+  data-field={q.id}
+  data-type={q.type}
+  data-required={q.required ? "" : undefined}
+  data-when={q.when && JSON.stringify(q.when)}
+  aria-describedby={isGroup ? describedBy : undefined}
+>
+  <Title class="field-label" for={isGroup ? undefined : key}>
+    {q.label[locale]}
+    {!q.required && q.type !== "refs" && <span class="optional">{t.optional}</span>}
+  </Title>
+  {
+    q.hint && (
+      <p class="field-hint" id={`${key}-hint`}>
+        {q.hint[locale]}
+        {q.link && (
+          <a href={q.link.href} target="_blank" rel="noopener noreferrer">
+            {q.link.label[locale]}
+          </a>
+        )}
+      </p>
+    )
+  }
+
+  {
+    q.options && (
+      <div class:list={["options", { compact }]}>
+        {q.options.map((o) => (
+          <label class="option">
+            <input
+              type={q.type}
+              name={name}
+              value={o.id}
+              data-block={o.block ? "" : undefined}
+              data-other={o.other ? "" : undefined}
+            />
+            <span class="option-mark" aria-hidden="true">
+              <Icon name="check" size={14} />
+            </span>
+            <span class="option-text">
+              <span class="option-label">{o.label[locale]}</span>
+              {o.note && <span class="option-note">{o.note[locale]}</span>}
+            </span>
+          </label>
+        ))}
+      </div>
+    )
+  }
+  {
+    q.options?.some((o) => o.other) && (
+      <input
+        class="input other-input"
+        type="text"
+        name={`${name}_other`}
+        maxlength="200"
+        placeholder={t.otherPlaceholder}
+        aria-label={`${q.label[locale]} ${t.otherPlaceholder}`}
+        hidden
+      />
+    )
+  }
+
+  {
+    ["text", "email", "url", "date"].includes(q.type) && (
+      <input
+        class="input"
+        id={key}
+        type={q.type}
+        name={name}
+        maxlength={q.type === "date" ? undefined : 500}
+        placeholder={q.placeholder?.[locale]}
+        autocomplete={q.autocomplete ?? "off"}
+        aria-describedby={describedBy}
+      />
+    )
+  }
+  {
+    q.type === "textarea" && (
+      <textarea class="input" id={key} name={name} rows="4" maxlength="2000" aria-describedby={describedBy} />
+    )
+  }
+  {
+    q.type === "number" && (
+      <input
+        class="input input-number"
+        id={key}
+        type="number"
+        inputmode="numeric"
+        min="0"
+        max="99"
+        name={name}
+        placeholder="0"
+        aria-describedby={describedBy}
+      />
+    )
+  }
+  {
+    q.type === "refs" && (
+      <div class="slots">
+        {slots.map((s) => (
+          <div class="slot" data-slot={s.id}>
+            {/* input phủ kín ô nên kéo thả ảnh vào ô là nhận luôn */}
+            <input
+              type="file"
+              accept="image/png,image/jpeg,image/webp"
+              multiple={s.multiple}
+              aria-label={s.label}
+            />
+            <span class="slot-empty" aria-hidden="true">
+              <span class="slot-plus">+</span>
+              {s.label}
+            </span>
+            <span class="slot-files" />
+          </div>
+        ))}
+      </div>
+    )
+  }
+
+  <p class="field-error" id={`${key}-error`} role="alert"></p>
+</Wrap>

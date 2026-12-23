@@ -1,14 +1,5 @@
 {
-  "bookingUrl": {
-    "vtuber": {
-      "vi": "https://forms.gle/ak5KUyNKHtYFZKZm9",
-      "en": "https://forms.gle/6zPgCDgjvFZGYkp87"
-    },
-    "game": {
-      "vi": "https://forms.gle/ti31Az4nvLQC3e9R8",
-      "en": "https://forms.gle/b54EQQdnMWxSz2mU6"
-    }
-  },
+  "orderEndpoint": "https://script.google.com/macros/s/AKfycbzzwRicwBQP1DTDFopLIK4pia1i_hfoEeQ2M6_AubmN5ENLUupyW1W-nx3De8nDkAaK/exec",
   "contact": {
     "facebook": "https://www.facebook.com/profile.php?id=61559005453114&locale=vi_VN",
     "discordUsername": "mirra_mira9091",

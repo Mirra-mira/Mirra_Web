@@ -12,7 +12,7 @@ const t = getUI(locale);
 <footer class="site-footer">
   <div class="footer-inner">
     <div class="footer-left">
-      <span class="brand-dot"></span>
+      <img class="brand-eyes" src="/mirra-eyes.webp" alt="" width="56" height="18" />
       <span>{t.footer.madeBy}</span>
     </div>
     <div class="footer-right">
@@ -25,7 +25,7 @@ const t = getUI(locale);
 
 <style>
   .site-footer {
-    margin-top: 80px;
+    margin-top: 48px;
     border-top: 1px solid var(--color-border);
     background: var(--color-surface);
   }
@@ -36,7 +36,7 @@ const t = getUI(locale);
     display: flex;
     flex-direction: column;
     gap: 12px;
-    font-size: 13px;
+    font-size: 15px;
     color: var(--color-text-muted);
   }
   .footer-left {
@@ -44,11 +44,11 @@ const t = getUI(locale);
     align-items: center;
     gap: 8px;
   }
-  .brand-dot {
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background: var(--color-accent);
+  .brand-eyes {
+    width: 46px;
+    height: 19px;
+    object-fit: cover;
+    border-radius: 999px;
   }
   .footer-right a {
     color: var(--color-text-muted);

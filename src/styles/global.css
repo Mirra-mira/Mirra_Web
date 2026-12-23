@@ -1,61 +1,61 @@
 @import "tailwindcss";
 
 /* Theme tokens: light (default) + dark.
-   Palette derive từ hình chat Yuhara user gửi:
-   - Base navy + blue accent (user bubble)
-   - Amber warning + green online + soft purple
-   Giữ cùng DNA giữa 2 theme. */
+   Bảng màu lấy từ chính avatar Mirra:
+   - Nền xanh sage rất nhạt (tóc)      - Chữ + nút: đỏ mận (viền mi)
+   - Giá tiền + dấu tick: xanh lá (mắt) - Dark theme: nút hồng da
+   Màu nền hero KHÔNG nằm ở đây: mỗi nhân vật có màu riêng trong
+   content/showcase.json (field "stage"). */
 
 @theme {
-  /* Fonts */
-  --font-sans:
-    "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
-    "Helvetica Neue", Arial, sans-serif;
-  --font-mono:
-    "Geist Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  /* Fonts: biến --font-dela / --font-bevn do Astro sinh ra (xem astro.config.mjs) */
+  --font-sans: var(--font-bevn), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-dela), var(--font-bevn), sans-serif;
 
   /* Radius */
   --radius-xs: 4px;
-  --radius-sm: 6px;
-  --radius-md: 10px;
-  --radius-lg: 16px;
-  --radius-xl: 24px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 18px;
+  --radius-xl: 28px;
 }
 
 /* ===== LIGHT THEME (default) ===== */
 :root {
-  --color-bg: #f6f8fc;
+  --color-bg: #f4f8f2;
   --color-surface: #ffffff;
-  --color-surface-2: #eef2f8;
-  --color-border: #dbe3ef;
-  --color-border-strong: #b7c3d6;
-  --color-text: #0f1829;
-  --color-text-muted: #5b6478;
-  --color-text-subtle: #8a99b8;
-  --color-accent: #2563eb;
-  --color-accent-hover: #1d4ed8;
+  --color-surface-2: #e6efe3;
+  --color-border: #d3e0d0;
+  --color-border-strong: #a3bba2;
+  --color-text: #33121f;
+  --color-text-muted: #654d57;
+  --color-text-subtle: #7b636d;
+  --color-accent: #7a1f42;
+  --color-accent-hover: #5c1430;
   --color-accent-fg: #ffffff;
-  --color-warning: #d97706;
-  --color-success: #16a34a;
-  --color-shadow: 0 1px 2px rgba(15, 24, 41, 0.04), 0 4px 16px rgba(15, 24, 41, 0.06);
+  --color-warning: #3d6b29;
+  --color-success: #4c8a33;
+  --color-danger: #b3261e;
+  --color-shadow: 0 10px 30px -12px rgba(51, 18, 31, 0.22);
 }
 
 /* ===== DARK THEME ===== */
 :root[data-theme="dark"] {
-  --color-bg: #0f1729;
-  --color-surface: #19223a;
-  --color-surface-2: #212c48;
-  --color-border: #2a3550;
-  --color-border-strong: #3a4868;
-  --color-text: #e5ecf4;
-  --color-text-muted: #a0acc4;
-  --color-text-subtle: #6c7a97;
-  --color-accent: #4a90e2;
-  --color-accent-hover: #68a4ec;
-  --color-accent-fg: #ffffff;
-  --color-warning: #f5a623;
-  --color-success: #4ade80;
-  --color-shadow: 0 1px 2px rgba(0, 0, 0, 0.2), 0 4px 16px rgba(0, 0, 0, 0.35);
+  --color-bg: #1c1218;
+  --color-surface: #281a22;
+  --color-surface-2: #35232d;
+  --color-border: #463039;
+  --color-border-strong: #6f505d;
+  --color-text: #f6ebe6;
+  --color-text-muted: #cdb8ba;
+  --color-text-subtle: #ab959a;
+  --color-accent: #ffb9a8;
+  --color-accent-hover: #ffd0c3;
+  --color-accent-fg: #3b1021;
+  --color-warning: #b5d99a;
+  --color-success: #9ccf7e;
+  --color-danger: #ff8f85;
+  --color-shadow: 0 10px 30px -12px rgba(0, 0, 0, 0.6);
 }
 
 /* ===== BASE ===== */
@@ -76,12 +76,55 @@ body {
   font-family: var(--font-sans);
   background-color: transparent;
   color: var(--color-text);
-  font-feature-settings: "ss01", "cv11";
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
   /* isolation: isolate → body thành stacking context root cho WeatherFX body-variant.
      Element z-index:-1 bên trong sẽ nằm sau nội dung nhưng vẫn trong body (ko xuyên html). */
   isolation: isolate;
+}
+
+/* Tiêu đề lớn dùng font display. line-height rộng để dấu tiếng Việt không chạm dòng trên. */
+h1,
+h2 {
+  font-family: var(--font-display);
+  font-weight: 400;
+  line-height: 1.3;
+  text-wrap: balance;
+}
+
+/* Focus bàn phím: thống nhất toàn site */
+:focus-visible {
+  outline: 3px solid var(--color-accent);
+  outline-offset: 3px;
+}
+
+/* Chỉ dành cho screen reader */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ===== CHUYỂN TRANG =====
+   Trình duyệt hỗ trợ sẽ cross-fade giữa các trang (không cần JS); trình duyệt
+   cũ chuyển trang như bình thường. */
+@view-transition {
+  navigation: auto;
+}
+.site-header {
+  view-transition-name: site-header;
+}
+/* Đổi theme: màu mới lan ra từ nút bấm (class do ThemeToggle gắn tạm). */
+html.theme-switching .site-header {
+  view-transition-name: none;
+}
+html.theme-switching::view-transition-old(root),
+html.theme-switching::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
 }
 
 /* ===== TOOLTIP (CSS custom qua data-tooltip attribute) =====
@@ -128,17 +171,13 @@ body {
 /* Markdown TOS styling (áp vào wrapper class trong tos.astro) */
 .prose-tos h1 {
   font-size: 1.875rem;
-  font-weight: 700;
-  letter-spacing: -0.025em;
   margin-top: 2.5rem;
   margin-bottom: 1rem;
   color: var(--color-text);
 }
 .prose-tos h2 {
   font-size: 1.375rem;
-  font-weight: 600;
-  letter-spacing: -0.015em;
-  margin-top: 2rem;
+  margin-top: 3rem;
   margin-bottom: 0.75rem;
   color: var(--color-text);
 }
@@ -188,7 +227,7 @@ body {
   margin: 2rem 0;
 }
 .prose-tos code {
-  font-family: var(--font-mono);
+  font-family: ui-monospace, Consolas, monospace;
   font-size: 0.875em;
   background-color: var(--color-surface-2);
   padding: 0.125rem 0.375rem;
@@ -213,9 +252,13 @@ section[id] {
   ::before,
   ::after {
     animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
     transition-duration: 0.01ms !important;
   }
   html {
     scroll-behavior: auto;
+  }
+  @view-transition {
+    navigation: none;
   }
 }

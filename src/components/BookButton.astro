@@ -1,7 +1,6 @@
 ---
 import Icon from "./Icon.astro";
 import { getUI, type Locale } from "../i18n";
-import config from "../../content/config.json";
 
 export interface Props {
   locale: Locale;
@@ -11,24 +10,14 @@ export interface Props {
 const { locale, size = "md", variant = "primary" } = Astro.props;
 const t = getUI(locale);
 
-// Mỗi loại commission có form Google riêng (vi/en theo locale của trang).
-// Nếu URL là placeholder [TODO: ...] → disable item (user chưa cung cấp).
-function resolveUrl(url: string): { href: string; disabled: boolean } {
-  const disabled = !url || url.startsWith("[TODO");
-  return { href: disabled ? "#" : url, disabled };
-}
-
-const vtuber = resolveUrl(config.bookingUrl.vtuber[locale]);
-const game = resolveUrl(config.bookingUrl.game[locale]);
-
-// Dropdown items: 2 loại commission. Mỗi item mở form theo locale hiện tại.
+// 2 loại commission, cùng vào trang /book và mở sẵn đúng loại nhờ #hash
 const dropdownItems = [
-  { ...vtuber, label: t.bookForms.vtuber },
-  { ...game, label: t.bookForms.game },
+  { href: `/${locale}/book#vtuber`, label: t.tos.tabVtuber },
+  { href: `/${locale}/book#game`, label: t.tos.tabGame },
 ];
 ---
 
-<div class="book-wrapper" data-book>
+<div class:list={["book-wrapper", { "align-left": size !== "sm" }]} data-book>
   {/* Button chính: click để toggle dropdown (không link trực tiếp —
       user cần chủ động chọn loại commission). */}
   <button
@@ -45,21 +34,9 @@ const dropdownItems = [
 
   <div class="book-dropdown" role="menu" data-book-menu>
     {dropdownItems.map((item) => (
-      <a
-        class:list={["book-dropdown-item", { disabled: item.disabled }]}
-        href={item.href}
-        target={item.disabled ? undefined : "_blank"}
-        rel={item.disabled ? undefined : "noopener noreferrer"}
-        role="menuitem"
-        aria-disabled={item.disabled ? "true" : undefined}
-        tabindex={item.disabled ? -1 : undefined}
-      >
+      <a class="book-dropdown-item" href={item.href} role="menuitem">
         <span class="book-dropdown-label">{item.label}</span>
-        {item.disabled ? (
-          <span class="book-dropdown-badge">{t.bookForms.comingSoon}</span>
-        ) : (
-          <Icon name="arrow-up-right" size={12} />
-        )}
+        <Icon name="arrow-right" size={14} />
       </a>
     ))}
   </div>
@@ -101,15 +78,9 @@ const dropdownItems = [
         }
       });
 
-      // Click vào item → đóng dropdown (trừ item disabled)
+      // Click vào item → đóng dropdown
       menu.querySelectorAll(".book-dropdown-item").forEach(function (item) {
-        item.addEventListener("click", function (e) {
-          if (item.classList.contains("disabled")) {
-            e.preventDefault();
-            return;
-          }
-          close();
-        });
+        item.addEventListener("click", close);
       });
     });
 
@@ -152,7 +123,7 @@ const dropdownItems = [
     text-decoration: none;
     border: none;
     cursor: pointer;
-    border-radius: var(--radius-md);
+    border-radius: 999px;
     transition:
       background-color 0.15s ease,
       transform 0.15s ease,
@@ -166,7 +137,6 @@ const dropdownItems = [
   .book-primary:hover {
     background: var(--color-accent-hover);
     transform: translateY(-1px);
-    box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25);
   }
   .book-ghost {
     background: transparent;
@@ -214,6 +184,11 @@ const dropdownItems = [
       transform 0.15s ease;
     z-index: 20;
   }
+  /* Nút trong nội dung nằm sát lề trái → menu mở từ trái để không tràn màn hình */
+  .align-left .book-dropdown {
+    right: auto;
+    left: 0;
+  }
   .book-dropdown::before {
     content: "";
     position: absolute;
@@ -243,7 +218,7 @@ const dropdownItems = [
     justify-content: space-between;
     gap: 10px;
     padding: 10px 12px;
-    font-size: 13px;
+    font-size: 15px;
     font-weight: 500;
     color: var(--color-text-muted);
     text-decoration: none;
@@ -257,26 +232,7 @@ const dropdownItems = [
     background: var(--color-surface-2);
     color: var(--color-text);
   }
-  .book-dropdown-item.disabled {
-    opacity: 0.55;
-    cursor: not-allowed;
-  }
-  .book-dropdown-item.disabled:hover {
-    background: transparent;
-    color: var(--color-text-muted);
-  }
   .book-dropdown-label {
     flex: 1;
-  }
-  .book-dropdown-badge {
-    font-size: 10.5px;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-    padding: 2px 6px;
-    border-radius: 999px;
-    background: var(--color-surface-2);
-    color: var(--color-text-subtle);
-    border: 1px solid var(--color-border);
   }
 </style>

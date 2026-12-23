@@ -31,7 +31,7 @@ const t = getUI(locale);
 
 {
   items.length > 0 && (
-    <nav class="toc" aria-label={t.toc.title} data-state="visible">
+    <nav class="toc" aria-label={t.toc.title} data-state="hidden">
       <div class="toc-panel">
         <div class="toc-header">
           {/* Grip handle: drag để di chuyển. 6 chấm inline SVG cho gọn. */}
@@ -67,10 +67,10 @@ const t = getUI(locale);
         </ol>
       </div>
 
-      {/* Dot indicator: nút tròn có icon eye-off, hiện khi panel ẩn.
+      {/* Dot indicator: nút tròn có icon danh sách, hiện khi panel ẩn.
           Click/hover để mở lại. User nhận ra ngay là "click để bật". */}
       <button type="button" class="toc-dot" aria-label={t.toc.title}>
-        <Icon name="eye-off" size={14} />
+        <Icon name="menu" size={14} />
       </button>
     </nav>
   )
@@ -78,8 +78,11 @@ const t = getUI(locale);
 
 <script is:inline>
   (function () {
-    const toc = document.querySelector(".toc");
-    if (!toc) return;
+    // Lấy đúng <nav> đứng ngay trước script này. Trang có 2 phụ lục (VTuber /
+    // Game) nên querySelector(".toc") sẽ luôn trúng cái đầu tiên → phụ lục Game
+    // không hoạt động, còn phụ lục VTuber bị gắn sự kiện 2 lần.
+    const toc = document.currentScript.previousElementSibling;
+    if (!toc || !toc.classList.contains("toc")) return;
 
     const POS_KEY = "mirra.toc.pos";
     const DISMISSED_KEY = "mirra.toc.dismissed";
@@ -138,6 +141,14 @@ const t = getUI(locale);
     } catch (_e) {}
 
     // 3) Auto-hide logic
+    // Trang chủ: hero chiếm trọn màn hình nên phụ lục chờ tới khi cuộn qua hero.
+    const hero = document.querySelector(".hero");
+    function overHero() {
+      return !!hero && hero.getBoundingClientRect().bottom > innerHeight * 0.4;
+    }
+    // Lề trái chỉ đủ chỗ cho phụ lục khi màn hình rộng. Hẹp hơn thì panel sẽ đè
+    // lên nội dung, nên không tự mở khi cuộn: khách bấm/rê vào nút tròn để mở.
+    const roomy = matchMedia("(min-width: 1660px)");
     let timer = null;
     function clearTimer() {
       if (timer) {
@@ -157,6 +168,8 @@ const t = getUI(locale);
     }
     function show() {
       if (userCollapsed) return; // Collapsed → scroll không auto-show
+      if (overHero()) return hide(); // Đang ở hero → không che chữ
+      if (!roomy.matches) return; // Màn hình hẹp → chỉ mở khi khách chủ động
       toc.dataset.state = "visible";
       scheduleHide();
     }
@@ -322,8 +335,8 @@ const t = getUI(locale);
       });
     }
 
-    // Khởi tạo: hiện rồi schedule hide
-    scheduleHide();
+    // Khởi tạo: mặc định ẩn (chỉ có nút tròn), show() tự quyết định có mở không
+    show();
   })();
 </script>
 
@@ -395,10 +408,7 @@ const t = getUI(locale);
   .toc-title {
     flex: 1;
     font-size: 11px;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-    color: var(--color-text-muted);
+    font-weight: 600;    color: var(--color-text-muted);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
